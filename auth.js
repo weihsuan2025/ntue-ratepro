@@ -18,22 +18,26 @@ function hasUnlockedResources(){
 
 /* ── LOGIN ── */
 function doLogin(){
-  const email=document.getElementById('loginEmail').value.trim();
-  const pass=document.getElementById('loginPassword').value;
+  const overlay=document.getElementById('modalOverlay');
+  const get=id=>(overlay?overlay.querySelector('#'+id):document.getElementById(id));
+
+  const email=(get('loginEmail')?get('loginEmail').value:'').trim();
+  const pass=get('loginPassword')?get('loginPassword').value:'';
+
   if(!email.endsWith('@grad.ntue.edu.tw')){
     showModalError('loginError','請使用國北教大校內信箱（@grad.ntue.edu.tw）');return;
   }
   if(!pass){showModalError('loginError','請輸入密碼');return;}
+
   const saved=localStorage.getItem('rp_profile_'+email);
-  let user;
-  if(saved){
-    user=JSON.parse(saved);
-  } else {
-    user={email,name:email.split('@')[0],role:'student',dept:'',grade:'',level:1,points:0,reviewCount:0,savedCount:0};
-  }
+  const user=saved?JSON.parse(saved):{email,name:email.split('@')[0],role:'student',dept:'',grade:'',level:1,points:0,reviewCount:0,savedCount:0};
   saveUser(user);
-  document.getElementById('successTitle').textContent='登入成功！';
-  document.getElementById('successMsg').textContent='歡迎回來，'+user.name+'！';
+
+  const titleEl=overlay?overlay.querySelector('#successTitle'):document.getElementById('successTitle');
+  const msgEl=overlay?overlay.querySelector('#successMsg'):document.getElementById('successMsg');
+  if(titleEl) titleEl.textContent='登入成功！';
+  if(msgEl) msgEl.textContent='歡迎回來，'+user.name+'！';
+
   switchModalView('success');
   updateNavUser();
   if(window.onLoginSuccess) window.onLoginSuccess();
@@ -41,30 +45,47 @@ function doLogin(){
 
 /* ── REGISTER ── */
 function doRegister(){
-  const email=document.getElementById('regEmail').value.trim();
-  const role=document.getElementById('regRole').value;
-  const name=document.getElementById('regName').value.trim()||email.split('@')[0];
+  // 用 querySelector 避免 id 重複問題
+  const overlay=document.getElementById('modalOverlay');
+  const get=id=>(overlay?overlay.querySelector('#'+id):document.getElementById(id));
+
+  const emailEl=get('regEmail');
+  const passEl=get('regPassword');
+  const nameEl=get('regName');
+  const roleEl=get('regRole');
+  const deptEl=get('regDept');
+  const gradeEl=get('regGrade');
+
+  const email=(emailEl?emailEl.value:'').trim();
+  const pass=passEl?passEl.value:'';
+  const name=(nameEl?nameEl.value:'').trim()||email.split('@')[0];
+  const role=roleEl?roleEl.value:'';
+  const dept=deptEl?deptEl.value:'';
+  const grade=gradeEl?gradeEl.value:'';
 
   if(!email.endsWith('@grad.ntue.edu.tw')){
     showModalError('regError','請使用國北教大校內信箱（@grad.ntue.edu.tw）');return;
   }
-  if(!role){showModalError('regError','請選擇身份');return;}
-
-  const dept=document.getElementById('regDept')?document.getElementById('regDept').value:'';
-  const grade=document.getElementById('regGrade')?document.getElementById('regGrade').value:'';
-
+  if(pass.length<8){
+    showModalError('regError','密碼至少需要 8 個字元');return;
+  }
+  if(!role){
+    showModalError('regError','請選擇身份');return;
+  }
   if((role==='student'||role==='alumni')&&!dept){
     showModalError('regError','請選擇就讀系所');return;
   }
 
-  const user={
-    email,name,role,dept,grade,
-    level:1,points:0,reviewCount:0,savedCount:0
-  };
+  const user={email,name,role,dept,grade,level:1,points:0,reviewCount:0,savedCount:0};
   localStorage.setItem('rp_profile_'+email, JSON.stringify(user));
   saveUser(user);
-  document.getElementById('successTitle').textContent='註冊成功！';
-  document.getElementById('successMsg').textContent='歡迎加入，'+name+'！';
+
+  // 找到正確的 successTitle/successMsg（在同一個 modal 內）
+  const titleEl=overlay?overlay.querySelector('#successTitle'):document.getElementById('successTitle');
+  const msgEl=overlay?overlay.querySelector('#successMsg'):document.getElementById('successMsg');
+  if(titleEl) titleEl.textContent='註冊成功！';
+  if(msgEl) msgEl.textContent='歡迎加入，'+name+'！驗證信已寄送至 '+email;
+
   switchModalView('success');
   updateNavUser();
   if(window.onLoginSuccess) window.onLoginSuccess();
