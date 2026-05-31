@@ -151,7 +151,7 @@
 const DIFF_LABEL={latte:'☕ 拿鐵',americano:'☕☕ 美式',espresso:'☕☕☕ 濃縮'};
 const DIFF_COLOR={latte:'teal',americano:'amber',espresso:'coral'};
 const EXAM_LABEL={exam:'筆試',report:'報告',group:'小組作業',attend:'出席',quiz:'小考',present:'上台報告'};
-const DEPT_LABEL={edu:'教育學系',cs:'數位科技設計學系',lang:'語文與創作學系',art:'藝術與造型設計學系',math:'數學暨資訊教育學系',sci:'自然科學教育學系',social:'社會與區域發展學系',pe:'體育學系',music:'音樂學系'};
+const DEPT_LABEL={edu:'教育學系',cs:'數位科技設計學系',lang:'語文與創作學系',art:'藝術與造型設計學系',math:'數學暨資訊教育學系',sci:'自然科學教育學系',social:'社會與區域發展學系',pe:'體育學系',music:'音樂學系',ceac:'課程與教學傳播科技研究所'};
 const RC=r=>r>=4?'#1D9E75':r>=3?'#BA7517':'#D85A30';
 
 const SAMPLE_REVIEWS={
@@ -216,16 +216,15 @@ function renderPage(){
 }
 
 function switchTab(tab){
-  const user=getUser();
-  // 資源與職涯需要解鎖
-  if(tab!=='review' && !hasUnlockedResources()){
-    showLockPrompt(tab);
-    return;
-  }
+  // 先切換顯示（不管有沒有解鎖都能點進去，鎖定邏輯在 renderTab 內處理）
   currentTab=tab;
   ['review','resource','career'].forEach(t=>{
-    document.getElementById('panel'+t.charAt(0).toUpperCase()+t.slice(1)).style.display=t===tab?'block':'none';
-    document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab);
+    const panelId='panel'+t.charAt(0).toUpperCase()+t.slice(1);
+    const tabId='tab'+t.charAt(0).toUpperCase()+t.slice(1);
+    const panelEl=document.getElementById(panelId);
+    const tabEl=document.getElementById(tabId);
+    if(panelEl) panelEl.style.display=t===tab?'block':'none';
+    if(tabEl) tabEl.classList.toggle('active',t===tab);
   });
   renderTab(tab);
 }
@@ -263,9 +262,15 @@ function renderTab(tab){
   const c=currentCourse;
   if(!c) return;
 
-  if(tab==='review') renderReviewPanel(c);
-  if(tab==='resource') renderResourcePanel(c);
-  if(tab==='career') renderCareerPanel(c);
+  if(tab==='review'){
+    renderReviewPanel(c);
+  } else if(!hasUnlockedResources()){
+    // 未解鎖：在 panel 內顯示鎖定提示，tab 仍然可點
+    showLockPrompt(tab);
+  } else {
+    if(tab==='resource') renderResourcePanel(c);
+    if(tab==='career') renderCareerPanel(c);
+  }
 }
 
 function renderReviewPanel(c){

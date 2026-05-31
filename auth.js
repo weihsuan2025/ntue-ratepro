@@ -4,10 +4,16 @@ function getUser(){ try{return JSON.parse(localStorage.getItem('rp_user'));}catc
 function saveUser(u){ localStorage.setItem('rp_user',JSON.stringify(u)); }
 function clearUser(){ localStorage.removeItem('rp_user'); }
 
-// 貢獻門檻：至少 1 篇評價才能解鎖資源
+// 貢獻門檻：至少 1 篇評價才能解鎖資源；校友和教師直接解鎖
 function hasUnlockedResources(){
-  const u=getUser(); if(!u) return false;
-  return (u.reviewCount||0)>=1 || (u.role==='alumni') || (u.role==='teacher');
+  try{
+    const u=getUser();
+    if(!u) return false;
+    if(u.role==='alumni'||u.role==='teacher') return true;
+    // 檢查 localStorage 評價數
+    const reviews=JSON.parse(localStorage.getItem('rp_reviews')||'[]');
+    return reviews.length>=1 || (u.reviewCount||0)>=1 || (u.level||1)>=2;
+  }catch(e){ return false; }
 }
 
 /* ── LOGIN ── */

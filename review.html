@@ -145,6 +145,7 @@ textarea:focus{border-color:var(--ntue)}
           <option value="social">社會與區域發展學系</option>
           <option value="pe">體育學系</option>
           <option value="music">音樂學系</option>
+          <option value="ceac">課程與教學傳播科技研究所</option>
         </select>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -286,18 +287,18 @@ textarea:focus{border-color:var(--ntue)}
 </div>
 </div>
 
-<div id="successView" style="display:none;background:var(--bg);min-height:60vh;padding:2rem">
+<div id="reviewSuccessView" style="display:none;background:var(--bg);min-height:60vh;padding:2rem">
   <div style="max-width:500px;margin:2rem auto;text-align:center">
     <div class="success-icon"><i class="ti ti-check"></i></div>
     <div class="success-title">評價送出成功！</div>
-    <div class="success-sub" id="successSub">感謝你的貢獻，你的評價已發布。現在可以查看所有同學的完整評論了。</div>
+    <div class="success-sub" id="reviewSuccessSub">感謝你的貢獻，你的評價已發布。現在可以查看所有同學的完整評論了。</div>
     <div class="level-card">
       <div class="level-label">貢獻等級提升</div>
-      <div class="level-bar-wrap"><div class="level-track"><div class="level-fill" id="levelFill"></div></div><div class="level-name">Lv.2 貢獻者</div></div>
+      <div class="level-bar-wrap"><div class="level-track"><div class="level-fill" id="reviewLevelFill"></div></div><div class="level-name">Lv.2 貢獻者</div></div>
       <div class="level-tip">再評 2 門課即可升至 Lv.3，解鎖進階學習資源</div>
     </div>
     <div style="display:flex;gap:10px;flex-direction:column">
-      <a id="backToCourse" href="search.html" class="btn-next" style="text-decoration:none;display:block;border-radius:9px;padding:13px;font-size:15px;font-weight:500;text-align:center;background:var(--ntue);color:#E8EDFF">查看課程評論 →</a>
+      <a id="reviewBackToCourse" href="search.html" class="btn-next" style="text-decoration:none;display:block;border-radius:9px;padding:13px;font-size:15px;font-weight:500;text-align:center;background:var(--ntue);color:#E8EDFF">查看課程評論 →</a>
       <a href="search.html" style="text-decoration:none;display:block;border-radius:9px;padding:13px;font-size:14px;text-align:center;background:#fff;border:1px solid var(--border);color:var(--muted)">回到搜尋課程</a>
     </div>
   </div>
@@ -353,7 +354,7 @@ function initPage(){
       // 更新返回按鈕 step
       document.getElementById('backFromStep1').setAttribute('onclick',`location.href='course.html?id=${c.id}'`);
       // 成功後返回課程頁
-      document.getElementById('backToCourse').href='course.html?id='+c.id;
+      document.getElementById('reviewBackToCourse').href='course.html?id='+c.id;
     }
   } else {
     // 從 Nav 進來，顯示 step0
@@ -540,9 +541,9 @@ function submitReview(){
 
   // 顯示成功畫面
   document.getElementById('formArea').style.display='none';
-  document.getElementById('successView').style.display='block';
-  if(targetId) document.getElementById('backToCourse').href='course.html?id='+targetId;
-  setTimeout(()=>{document.getElementById('levelFill').style.width='65%';},400);
+  document.getElementById('reviewSuccessView').style.display='block';
+  if(targetId) document.getElementById('reviewBackToCourse').href='course.html?id='+targetId;
+  setTimeout(()=>{document.getElementById('reviewLevelFill').style.width='65%';},400);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
