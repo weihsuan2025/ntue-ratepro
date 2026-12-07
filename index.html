@@ -102,9 +102,9 @@ footer span{color:#FFD43B}
 <!-- STATS -->
 <div class="stats-strip">
   <div class="inner">
-    <div class="stat-item"><div class="stat-n">1,240+</div><div class="stat-l">筆課程評價</div></div>
-    <div class="stat-item"><div class="stat-n">380+</div><div class="stat-l">門課程</div></div>
-    <div class="stat-item"><div class="stat-n">520+</div><div class="stat-l">位貢獻學生</div></div>
+    <div class="stat-item"><div class="stat-n" id="statReviews">—</div><div class="stat-l">筆課程評價</div></div>
+    <div class="stat-item"><div class="stat-n" id="statCourses">—</div><div class="stat-l">門課程</div></div>
+    <div class="stat-item"><div class="stat-n">5</div><div class="stat-l">個評分維度</div></div>
   </div>
 </div>
 
@@ -179,7 +179,16 @@ footer span{color:#FFD43B}
   <p>© 2025 <span>NTUE RatePro</span> · 國立台北教育大學課程評價系統 · 僅供學生參考使用</p>
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
 <script src="modal.js"></script>
 <script src="auth.js"></script>
+<script>
+dbFetchSiteStats().then(s => {
+  document.getElementById('statReviews').textContent = s.reviews;
+  document.getElementById('statCourses').textContent = s.courses;
+}).catch(() => {});
+</script>
 </body>
 </html>
