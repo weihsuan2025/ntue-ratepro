@@ -25,6 +25,7 @@ function dbMergeCourse(co, st) {
   const num = v => (v === null || v === undefined ? null : Number(v));
   return {
     id: co.id, name: co.name, teacher: co.teacher, dept: co.dept, credit: co.credit,
+    demo: !!co.is_demo,
     reviews: n,
     rating: n ? num(st.rating) : null,
     challenge: n ? num(st.challenge) : null,

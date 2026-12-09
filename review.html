@@ -247,6 +247,7 @@ async function initPage() {
     fromCourse = true; courseId = courseInfo.id;
     $('breadcrumbArea').innerHTML = `<a href="search.html">搜尋課程</a><i class="ti ti-chevron-right"></i><a href="course.html?id=${courseInfo.id}">${RP.esc(courseInfo.name)}</a><i class="ti ti-chevron-right"></i><span>撰寫評價</span>`;
     $('courseChipArea').innerHTML = `<div class="course-chip"><i class="ti ti-book-2" style="font-size:14px;color:var(--ntue)"></i><strong>${RP.esc(courseInfo.name)}</strong><span>· ${RP.esc(courseInfo.teacher)}</span></div>`;
+    if (courseInfo.demo) $('courseChipArea').insertAdjacentHTML('beforeend', '<div class="notice warn"><i class="ti ti-flask"></i><p>這是模擬課程（非正式課程內容），你的評價僅供功能展示。</p></div>');
     $('stepIndicator').innerHTML = `<div class="step-item active" id="si0">① 結構化評分</div><div class="step-item" id="si1">② 課程標籤</div><div class="step-item" id="si2">③ 文字評論</div>`;
     $('step0').style.display = 'none'; $('step1').style.display = 'block';
     $('progressFill').style.width = '33%';

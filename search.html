@@ -134,6 +134,7 @@
 
   <div class="result-area">
     <div class="result-header"><div class="result-count">找到 <strong id="countSpan">0</strong> 門課程</div></div>
+    <div style="background:#FFF8E1;border:1px solid #FFD43B;border-radius:9px;padding:.7rem 1rem;font-size:12px;color:#7A5300;margin-bottom:1rem"><i class="ti ti-flask"></i> 標示「模擬資料」的課程與評價，皆為功能展示用的虛構內容，非正式課程內容及評價。</div>
     <div class="result-list" id="resultList"><div class="empty"><i class="ti ti-loader-2"></i>載入中…</div></div>
   </div>
 </div>
@@ -184,6 +185,7 @@ function renderCard(c) {
       ? `已有 ${c.reviews} 則評論，點進課程頁閱讀。`
       : `已有 ${c.reviews} 則評論，撰寫一篇評價即可解鎖閱讀。`;
   const tags = [
+    ...(c.demo ? ['<span class="tag purple">模擬資料</span>'] : []),
     `<span class="tag blue">${RP.esc(RP.deptShort[c.dept] || c.dept)}</span>`,
     ...c.tags.map(t => `<span class="tag blue">${RP.esc(t)}</span>`),
     ...c.exams.map(e => `<span class="tag gray">${RP.esc(e)}</span>`)
