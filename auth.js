@@ -26,7 +26,7 @@ function levelInfo(points) {
 function mapProfile(row) {
   return {
     id: row.id, email: row.email, name: row.display_name, role: row.role,
-    dept: row.dept || '', grade: row.grade || '',
+    dept: row.dept || '', grade: row.grade || '', entryYear: row.entry_year || null,
     points: row.points || 0, reviewCount: row.review_count || 0,
     level: levelInfo(row.points).lv
   };
@@ -43,6 +43,7 @@ async function loadProfile(session) {
       id: session.user.id, email: session.user.email,
       name: m.display_name || session.user.email.split('@')[0],
       role: m.role || 'student', dept: m.dept || '', grade: m.grade || '',
+      entryYear: m.entry_year ? Number(m.entry_year) : null,
       points: 0, reviewCount: 0, level: 1
     };
   }
@@ -154,17 +155,18 @@ async function doRegister() {
   const name = document.getElementById('regName').value.trim() || email.split('@')[0];
   const role = document.getElementById('regRole').value;
   const dept = document.getElementById('regDept').value;
-  const grade = document.getElementById('regGrade').value;
+  const entryYear = document.getElementById('regEntryYear').value;
 
   if (!email.endsWith('@grad.ntue.edu.tw')) { showModalError('regError', '請使用國北教大校內信箱（@grad.ntue.edu.tw）'); return; }
   if (pass.length < 8) { showModalError('regError', '密碼至少需要 8 個字元'); return; }
   if (!role) { showModalError('regError', '請選擇身份'); return; }
   if ((role === 'student' || role === 'alumni') && !dept) { showModalError('regError', '請選擇就讀系所'); return; }
+  if ((role === 'student' || role === 'alumni') && !entryYear) { showModalError('regError', '請選擇入學年份'); return; }
 
   setBusy('registerBtn', true, '送出中…');
   const { data, error } = await sb.auth.signUp({
     email, password: pass,
-    options: { emailRedirectTo: SITE_URL, data: { display_name: name, role, dept, grade } }
+    options: { emailRedirectTo: SITE_URL, data: { display_name: name, role, dept, entry_year: entryYear } }
   });
   setBusy('registerBtn', false);
   if (error) { showModalError('regError', authErrorMessage(error)); return; }
@@ -209,7 +211,7 @@ function onRoleChange() {
   const role = document.getElementById('regRole').value;
   const need = role === 'student' || role === 'alumni';
   document.getElementById('regDeptRow').style.display = need ? 'block' : 'none';
-  document.getElementById('regGradeRow').style.display = need ? 'block' : 'none';
+  document.getElementById('regYearRow').style.display = need ? 'block' : 'none';
 }
 
 /* ── 導覽列 ── */

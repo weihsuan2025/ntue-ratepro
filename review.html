@@ -105,14 +105,7 @@ textarea:focus{border-color:var(--ntue)}
       <div class="form-field"><label class="form-label">課程名稱</label><input type="text" id="inputCourseName" class="form-input" placeholder="例如：教育心理學" maxlength="60"></div>
       <div class="form-field"><label class="form-label">授課教師</label><input type="text" id="inputTeacher" class="form-input" placeholder="例如：王老師" maxlength="30"></div>
       <div class="form-field" style="margin-bottom:0"><label class="form-label">開課系所</label>
-        <select id="inputDept" class="form-input">
-          <option value="">請選擇系所</option>
-          <option value="edu">教育學系</option><option value="cs">數位科技設計學系</option>
-          <option value="lang">語文與創作學系</option><option value="art">藝術與造型設計學系</option>
-          <option value="math">數學暨資訊教育學系</option><option value="sci">自然科學教育學系</option>
-          <option value="social">社會與區域發展學系</option><option value="pe">體育學系</option>
-          <option value="music">音樂學系</option><option value="ceac">課程與教學傳播科技研究所</option>
-        </select></div>
+        <select id="inputDept" class="form-input"></select></div>
     </div>
     <div class="btn-row"><button class="btn-next" onclick="goFromStep0()">下一步：結構化評分 →</button></div>
   </div>
@@ -239,6 +232,7 @@ const $ = id => document.getElementById(id);
 function updateLoginBanner() { $('loginBanner').style.display = getUser() ? 'none' : 'flex'; }
 
 async function initPage() {
+  $('inputDept').innerHTML = RP.deptOptionsHtml();
   await authReady;
   updateLoginBanner();
   const id = parseInt(new URLSearchParams(location.search).get('id'), 10);

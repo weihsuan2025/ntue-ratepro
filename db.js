@@ -2,13 +2,19 @@
 
 const RP = {
   dept: {
-    edu: '教育學系', cs: '數位科技設計學系', lang: '語文與創作學系', art: '藝術與造型設計學系',
-    math: '數學暨資訊教育學系', sci: '自然科學教育學系', social: '社會與區域發展學系',
-    pe: '體育學系', music: '音樂學系', ceac: '課程與教學傳播科技研究所'
+    edm: '教育經營與管理學系', edu: '教育學系', ceac: '課程與教學傳播科技研究所',
+    ece: '幼兒與家庭教育學系', sped: '特殊教育學系', psy: '心理與諮商學系',
+    social: '社會與區域發展學系', law: '文教法律研究所',
+    art: '藝術與造形設計學系', cci: '文化創意產業經營學系', lang: '語文與創作學系',
+    eng: '兒童英語教育學系', tlc: '台灣語言與文化學系', music: '音樂學系',
+    sci: '自然科學教育學系', math: '數學暨資訊教育學系', cs: '數位科技設計學系',
+    cis: '資訊科學系', pe: '體育學系'
   },
   deptShort: {
-    edu: '教育系', cs: '數位科技', lang: '語文創作', art: '藝術設計', math: '數學資訊',
-    sci: '自然科教', social: '社會區域', pe: '體育系', music: '音樂系', ceac: '課傳所'
+    edm: '教育經營', edu: '教育系', ceac: '課傳所', ece: '幼家系', sped: '特教系', psy: '心諮系',
+    social: '社發系', law: '文教法律所', art: '藝設系', cci: '文創系', lang: '語創系',
+    eng: '兒英系', tlc: '台文系', music: '音樂系', sci: '自然科教', math: '數資系',
+    cs: '數位科技', cis: '資科系', pe: '體育系'
   },
   diff: { latte: '☕ 拿鐵', americano: '☕☕ 美式', espresso: '☕☕☕ 濃縮' },
   diffColor: { latte: 'teal', americano: 'amber', espresso: 'coral' },
@@ -113,3 +119,19 @@ async function dbMySaved(userId) {
   if (error) throw error;
   return data || [];
 }
+
+// ── 系所下拉選單（依學院分組）與入學年份選單 ──
+RP.deptGroups = [
+  { label: '教育學院', codes: ['edm', 'edu', 'ceac', 'ece', 'sped', 'psy', 'social', 'law'] },
+  { label: '人文藝術學院', codes: ['art', 'cci', 'lang', 'eng', 'tlc', 'music'] },
+  { label: '理學院', codes: ['sci', 'math', 'cs', 'cis', 'pe'] }
+];
+RP.deptOptionsHtml = (placeholder = '請選擇系所') =>
+  `<option value="">${placeholder}</option>` +
+  RP.deptGroups.map(g => `<optgroup label="${g.label}">` +
+    g.codes.map(k => `<option value="${k}">${RP.dept[k]}</option>`).join('') + '</optgroup>').join('');
+RP.yearOptionsHtml = () => {
+  let h = '<option value="">請選擇入學年份</option>';
+  for (let y = 2026; y >= 1990; y--) h += `<option value="${y}">${y} 年入學</option>`;
+  return h;
+};

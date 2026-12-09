@@ -58,17 +58,8 @@
           <option value="ceac">課程與教學傳播科技研究所</option>
         </select>
       </div>
-      <div id="regGradeRow" style="display:none" class="form-group"><label>就讀級數</label>
-        <select id="regGrade" style="${box}">
-          <option value="">請選擇（選填）</option>
-          <option value="大一">大一</option><option value="大二">大二</option>
-          <option value="大三">大三</option><option value="大四">大四</option>
-          <option value="碩一">碩一</option><option value="碩二">碩二</option>
-          <option value="博士生">博士生</option>
-          <option value="畢業 1–3 年">畢業 1–3 年</option>
-          <option value="畢業 4–8 年">畢業 4–8 年</option>
-          <option value="畢業 8 年以上">畢業 8 年以上</option>
-        </select>
+      <div id="regYearRow" style="display:none" class="form-group"><label>入學年份 <span style="color:#E24B4A">*</span></label>
+        <select id="regEntryYear" style="${box}"></select>
       </div>
       <button class="modal-btn" id="registerBtn" onclick="doRegister()">註冊並寄送驗證信</button>
       <div class="modal-switch" style="margin-top:.75rem">已有帳號？<a onclick="switchModalView('login')" style="cursor:pointer">返回登入</a></div>
@@ -83,4 +74,6 @@
   </div>
 </div>`;
   document.body.insertAdjacentHTML('afterbegin', html);
+  document.getElementById('regDept').innerHTML = RP.deptOptionsHtml();
+  document.getElementById('regEntryYear').innerHTML = RP.yearOptionsHtml();
 })();

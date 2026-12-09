@@ -89,19 +89,7 @@
     </div>
     <div class="filter-section">
       <span class="filter-label">系所</span>
-      <div class="chip-group" id="deptFilter">
-        <div class="chip on" data-val="all">全部</div>
-        <div class="chip" data-val="edu">教育系</div>
-        <div class="chip" data-val="cs">數位科技</div>
-        <div class="chip" data-val="lang">語文創作</div>
-        <div class="chip" data-val="art">藝術設計</div>
-        <div class="chip" data-val="math">數學資訊</div>
-        <div class="chip" data-val="sci">自然科教</div>
-        <div class="chip" data-val="social">社會區域</div>
-        <div class="chip" data-val="pe">體育系</div>
-        <div class="chip" data-val="music">音樂系</div>
-        <div class="chip" data-val="ceac">課傳所</div>
-      </div>
+      <div class="sort-row"><select id="deptSelect"></select></div>
     </div>
     <div class="filter-section">
       <span class="filter-label">給分甜度（最低）</span>
@@ -253,7 +241,10 @@ function bind() {
     document.querySelectorAll('#' + id + ' .chip').forEach(x => x.classList.remove('on'));
     c.classList.add('on'); state[key] = c.dataset.val; render();
   });
-  single('diffFilter', 'diff'); single('deptFilter', 'dept');
+  single('diffFilter', 'diff');
+  const ds = document.getElementById('deptSelect');
+  ds.innerHTML = RP.deptOptionsHtml('全部系所');
+  ds.addEventListener('change', () => { state.dept = ds.value || 'all'; render(); });
   document.getElementById('examFilter').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if (!c) return;
     c.classList.toggle('on');

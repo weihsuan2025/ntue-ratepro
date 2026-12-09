@@ -132,7 +132,7 @@ async function renderProfile() {
   document.getElementById('avatarBig').textContent = user.name.charAt(0).toUpperCase();
   document.getElementById('profileName').textContent = user.name;
   document.getElementById('profileEmail').textContent = user.email;
-  document.getElementById('roleBadge').textContent = (ROLE_LABEL[user.role] || '在學生') + (user.dept ? ' · ' + (RP.dept[user.dept] || user.dept) : '') + (user.grade ? ' · ' + user.grade : '');
+  document.getElementById('roleBadge').textContent = (ROLE_LABEL[user.role] || '在學生') + (user.dept ? ' · ' + (RP.dept[user.dept] || user.dept) : '') + (user.entryYear ? ' · ' + user.entryYear + ' 年入學' : (user.grade ? ' · ' + user.grade : ''));
 
   const info = levelInfo(user.points);
   document.getElementById('statLevel').textContent = 'Lv.' + info.lv;
