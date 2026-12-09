@@ -47,6 +47,9 @@ async function loadProfile(session) {
       points: 0, reviewCount: 0, level: 1
     };
   }
+  // 以資料庫的判斷為準：只有「已核准課程上的評價」才算數
+  try { const { data: ok } = await sb.rpc('can_view_reviews'); __user.unlocked = !!ok; }
+  catch (e) { __user.unlocked = false; }
   return __user;
 }
 
@@ -62,7 +65,7 @@ async function refreshProfile() {
 function hasUnlockedResources() {
   const u = __user;
   if (!u) return false;
-  return u.role === 'alumni' || u.role === 'teacher' || u.reviewCount >= 1;
+  return !!u.unlocked;
 }
 
 window.authReady = (async () => {
@@ -220,7 +223,8 @@ function updateNavUser() {
   if (!navRight) return;
   if (__user) {
     const initial = RP.esc(__user.name.charAt(0).toUpperCase());
-    navRight.innerHTML = `<div class="nav-user">
+    const adminLink = __user.role === 'admin' ? '<a href="admin.html" class="nav-username" style="margin-right:6px">審核</a>' : '';
+    navRight.innerHTML = `<div class="nav-user">${adminLink}
       <a href="profile.html" class="nav-avatar" title="個人頁面">${initial}</a>
       <a href="profile.html" class="nav-username">${RP.esc(__user.name)}</a>
       <button class="nav-logout" onclick="doLogout()">登出</button>

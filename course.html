@@ -34,6 +34,12 @@
 .leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 .leg-label{font-size:13px;color:var(--muted);flex:1}
 .leg-val{font-size:14px;font-weight:700;min-width:30px;text-align:right}
+.kw-label{font-size:12px;color:var(--muted);margin-bottom:.5rem}
+.kw-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1rem}
+.kw{border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--muted);cursor:pointer;background:#fff;user-select:none}
+.kw b{color:var(--ntue);margin-left:3px}
+.kw:hover{border-color:var(--ntue-mid)}
+.kw.on{background:var(--ntue);color:#fff;border-color:var(--ntue)}.kw.on b{color:#FFD43B}
 .rv-search{display:flex;align-items:center;gap:8px;background:#f8f9fe;border:1px solid var(--border);border-radius:9px;padding:0 12px;height:38px;margin-bottom:1rem}
 .rv-search input{flex:1;border:none;outline:none;font-size:13px;background:transparent;font-family:'Noto Sans TC',sans-serif;color:var(--text)}
 .rv-card{background:#f8f9fe;border-radius:10px;padding:1rem 1.1rem;margin-bottom:12px}
@@ -112,10 +118,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="db.js"></script>
-<script src="modal.js"></script>
-<script src="auth.js"></script>
+<script src="config.js?v=12"></script>
+<script src="db.js?v=12"></script>
+<script src="modal.js?v=12"></script>
+<script src="auth.js?v=12"></script>
 <script>
 let course = null, radarChart = null, currentTab = 'review', saved = false;
 const esc = RP.esc;
@@ -149,7 +155,7 @@ function renderHeader() {
       <div class="course-sub">
         <span><i class="ti ti-user"></i>${esc(c.teacher)}</span>
         <span><i class="ti ti-building"></i>${esc(RP.dept[c.dept] || c.dept)}</span>
-        ${c.diff ? `<span><i class="ti ti-coffee"></i>${RP.diff[c.diff]}</span>` : ''}
+        ${c.diff ? `<span><i class="ti ti-coffee"></i>${RP.diff[c.diff]}・${RP.diffDesc[c.diff]}</span>` : ''}
         ${c.demo ? '<span style="background:rgba(255,255,255,.2);padding:2px 10px;border-radius:20px">模擬資料</span>' : ''}
         ${c.credit ? `<span><i class="ti ti-books"></i>${c.credit} 學分</span>` : ''}
       </div></div></div>`;
@@ -197,6 +203,7 @@ function renderLockPrompt(tab) {
 async function renderReviewPanel() {
   const c = course, has = c.reviews > 0;
   const panel = document.getElementById('panelReview');
+  const pendBanner = c.status === 'pending' ? '<div class="demo-note"><i class="ti ti-hourglass"></i>此課程待管理員審核，通過後才會公開，目前只有你（與管理員）看得到。</div>' : '';
   const demoBanner = c.demo ? '<div class="demo-note"><i class="ti ti-flask"></i>模擬，非正式課程內容及評價。此課程與其評論為功能展示用的虛構資料。</div>' : '';
 
   const radar = has ? `
@@ -221,7 +228,7 @@ async function renderReviewPanel() {
         <div style="display:flex;flex-wrap:wrap;gap:6px">${c.tags.map(t => `<span class="tag blue">${esc(t)}</span>`).join('')}</div></div>` : ''}
     </div>` : '';
 
-  panel.innerHTML = demoBanner + radar + tags + `<div class="section" id="reviewSection">
+  panel.innerHTML = demoBanner + pendBanner + radar + tags + `<div class="section" id="reviewSection">
     <div class="sec-title"><i class="ti ti-message-circle"></i>學生評論（${c.reviews} 筆）</div>
     <div id="reviewBody"><div class="empty-box"><i class="ti ti-loader-2"></i>載入中…</div></div></div>`;
 
@@ -290,12 +297,23 @@ async function renderReviewBody() {
     </div>`;
   }).join('');
 
+  const kws = await dbKeywordCounts(course.id);   // 資料庫統計：每個關鍵字有幾則評論提到
+  const kwHtml = kws.length ? `<div class="kw-label">同學常提到的關鍵字（點選可篩選評論）</div><div class="kw-row" id="kwChips">${kws.map(k => `<span class="kw" data-k="${esc(k.keyword)}" onclick="pickKeyword(this)">${esc(k.keyword)}<b>${k.mentions}</b></span>`).join('')}</div>` : '';
   body.innerHTML = `
     <div class="rv-search"><i class="ti ti-search" style="color:#aaa;font-size:16px"></i>
-      <input type="text" placeholder="搜尋評論關鍵字…" oninput="filterReviews(this.value)">
+      <input type="text" id="reviewSearchInput" placeholder="搜尋評論關鍵字…" oninput="document.querySelectorAll('#kwChips .kw').forEach(x => x.classList.remove('on')); filterReviews(this.value)">
       <span id="reviewCount" style="font-size:12px;color:#aaa">${rows.length} 則</span></div>
+    ${kwHtml}
     <div id="reviewList">${cards}</div>
     <div id="reviewEmpty" class="empty-box" style="display:none"><i class="ti ti-search-off"></i>找不到符合關鍵字的評論</div>`;
+}
+
+function pickKeyword(el) {
+  const inp = document.getElementById('reviewSearchInput');
+  const wasOn = el.classList.contains('on');
+  document.querySelectorAll('#kwChips .kw').forEach(x => x.classList.remove('on'));
+  if (wasOn) { inp.value = ''; filterReviews(''); }
+  else { el.classList.add('on'); inp.value = el.dataset.k; filterReviews(el.dataset.k); }
 }
 
 function filterReviews(q) {

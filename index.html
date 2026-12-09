@@ -70,6 +70,18 @@
 footer{background:#1a1a2e;padding:2rem;text-align:center}
 footer p{color:rgba(255,255,255,.4);font-size:13px}
 footer span{color:#FFD43B}
+
+/* ── COFFEE GUIDE ── */
+.coffee-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.coffee-card{border:1px solid #eee;border-radius:14px;padding:1.25rem 1rem;text-align:center;background:#fff}
+.coffee-cup{font-size:30px;line-height:1;margin-bottom:.6rem}
+.coffee-name{font-size:1.05rem;font-weight:700;margin-bottom:.15rem}
+.coffee-level{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 12px;margin-bottom:.6rem}
+.coffee-desc{font-size:.82rem;color:#666;line-height:1.7}
+.coffee-card.espresso{border-top:4px solid #D85A30}.coffee-card.espresso .coffee-level{background:#FDEEE9;color:#C23B17}
+.coffee-card.americano{border-top:4px solid #F59F00}.coffee-card.americano .coffee-level{background:#FFF3CD;color:#B45309}
+.coffee-card.latte{border-top:4px solid #1D9E75}.coffee-card.latte .coffee-level{background:#E1F8F0;color:#0B7A55}
+.coffee-card.cocoa{border-top:4px solid #8B5E3C}.coffee-card.cocoa .coffee-level{background:#F3E6DC;color:#5C3A21}
 </style>
 </head>
 <body>
@@ -124,7 +136,7 @@ footer span{color:#FFD43B}
       <div class="feat-card">
         <div class="feat-icon amber"><i class="ti ti-search"></i></div>
         <h3>系統化搜尋</h3>
-        <p>依課程名稱快速搜尋，搭配難易度（咖啡類型）、給分甜度、時間投入程度等多維篩選器，結果以雷達圖微縮呈現。</p>
+        <p>依課程名稱快速搜尋，搭配難易度（濃縮／美式／拿鐵／可可四種咖啡）、給分甜度、時間投入程度等多維篩選器，結果以雷達圖微縮呈現。</p>
         <div class="feat-tags"><span class="feat-tag amber">難易度篩選</span><span class="feat-tag amber">給分甜度</span><span class="feat-tag amber">雷達圖預覽</span></div>
       </div>
       <div class="feat-card">
@@ -139,6 +151,21 @@ footer span{color:#FFD43B}
         <p>學習資源整合共筆、考古題、課本轉讓；職涯資源列出正職、兼職、實習機會，並標示修課背景與工時等資訊。</p>
         <div class="feat-tags"><span class="feat-tag coral">共筆共享</span><span class="feat-tag coral">考古題</span><span class="feat-tag coral">職涯資源</span></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- COFFEE GUIDE -->
+<div class="section" id="coffee" style="background:#fff">
+  <div class="section-inner">
+    <div class="section-label">難易度指南</div>
+    <div class="section-title">把課程難易度，變成一杯咖啡</div>
+    <div class="section-sub">複雜的課程難易度，用四種咖啡來表達。同學評價時選一杯，搜尋時一眼就能看出這門課的「濃度」。</div>
+    <div class="coffee-grid">
+      <div class="coffee-card espresso"><div class="coffee-cup">☕☕☕</div><div class="coffee-name">濃縮</div><div class="coffee-level">極有挑戰</div><div class="coffee-desc">課程負擔重、內容艱深，需要投入大量時間與專注力。</div></div>
+      <div class="coffee-card americano"><div class="coffee-cup">☕☕</div><div class="coffee-name">美式</div><div class="coffee-level">有挑戰</div><div class="coffee-desc">有一定難度，需要穩定投入，認真跟上進度就能掌握。</div></div>
+      <div class="coffee-card latte"><div class="coffee-cup">☕</div><div class="coffee-name">拿鐵</div><div class="coffee-level">平衡</div><div class="coffee-desc">難易度與負擔適中，內容紮實但不至於喘不過氣。</div></div>
+      <div class="coffee-card cocoa"><div class="coffee-cup">🍫</div><div class="coffee-name">可可</div><div class="coffee-level">輕鬆</div><div class="coffee-desc">負擔輕、氣氛友善，適合想放鬆或跨領域探索的同學。</div></div>
     </div>
   </div>
 </div>
@@ -181,10 +208,10 @@ footer span{color:#FFD43B}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="db.js"></script>
-<script src="modal.js"></script>
-<script src="auth.js"></script>
+<script src="config.js?v=12"></script>
+<script src="db.js?v=12"></script>
+<script src="modal.js?v=12"></script>
+<script src="auth.js?v=12"></script>
 <script>
 dbFetchSiteStats().then(s => {
   document.getElementById('statReviews').textContent = s.reviews;

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>課程審核 | NTUE RatePro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+.wrap{max-width:860px;margin:0 auto;padding:1.5rem 2rem 3rem}
+.section{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-bottom:16px}
+.sec-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:.4rem}
+.sec-sub{font-size:13px;color:var(--muted);margin-bottom:1.1rem;line-height:1.7}
+.item{border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;margin-bottom:12px;background:#fcfcff}
+.row{display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:8px;margin-bottom:.6rem}
+.in{width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;background:#fff}
+.meta{font-size:12px;color:var(--muted);margin-bottom:.6rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:.6rem;align-items:center}
+.b{border:none;border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:500}
+.b.ok{background:#1D9E75;color:#fff}.b.save{background:var(--ntue);color:#fff}.b.no{background:#FAECE7;color:#C23B17}.b.gray{background:#eef0f7;color:#444}
+.sim{background:#FFF8E1;border:1px solid #FFD43B;border-radius:8px;padding:.6rem .8rem;font-size:12px;color:#7A5300;margin-top:.6rem;line-height:1.8}
+.empty{text-align:center;padding:2rem;color:var(--muted);font-size:14px}
+.gate{text-align:center;padding:5rem 2rem;color:var(--muted)}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+  <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
+  <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a></div>
+  <div id="navRight"></div>
+</div></nav>
+
+<div id="gate" class="gate">載入中…</div>
+<div id="app" class="wrap" style="display:none">
+  <div class="section">
+    <div class="sec-title"><i class="ti ti-shield-check"></i>待審核課程</div>
+    <div class="sec-sub">同學新增的課程在這裡審核。請對照學校選課系統確認名稱與教師；有寫錯字可以直接修改，若其實是既有課程，請「合併」而不是核准，評價才會彙整在一起。</div>
+    <div id="pending"><div class="empty">載入中…</div></div>
+  </div>
+  <div class="section">
+    <div class="sec-title"><i class="ti ti-git-merge"></i>合併重複課程</div>
+    <div class="sec-sub">兩筆其實是同一門課（例如課名或教師名字寫法不同）時，把「來源」併入「目標」：評價、收藏、資源都會轉移到目標課程，來源課程會被刪除。</div>
+    <div class="row"><select id="mFrom" class="in"></select><select id="mTo" class="in"></select><button class="b save" onclick="mergeManual()">合併</button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=12"></script>
+<script src="db.js?v=12"></script>
+<script src="modal.js?v=12"></script>
+<script src="auth.js?v=12"></script>
+<script>
+const esc = RP.esc;
+let approved = [], pend = [];
+
+async function init() {
+  await authReady;
+  const u = getUser();
+  const gate = document.getElementById('gate');
+  if (!u) { gate.innerHTML = '請先登入管理員帳號。<br><br><button class="b save" onclick="openModal(\'login\')">登入</button>'; return; }
+  if (u.role !== 'admin') { gate.textContent = '這個頁面僅限管理員使用。'; return; }
+  gate.style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  await load();
+}
+
+async function load() {
+  try {
+    const all = await dbAdminAllCourses();
+    approved = all.filter(c => c.status === 'approved');
+    pend = await dbAdminPending();
+  } catch (e) { document.getElementById('pending').innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`; return; }
+  const opts = list => list.map(c => `<option value="${c.id}">${esc(c.name)}・${esc(c.teacher)}${c.status === 'pending' ? '（待審）' : ''}</option>`).join('');
+  document.getElementById('mFrom').innerHTML = '<option value="">來源（要被合併的）</option>' + opts(all);
+  document.getElementById('mTo').innerHTML = '<option value="">目標（保留的）</option>' + opts(all);
+  renderPending();
+}
+
+function renderPending() {
+  const el = document.getElementById('pending');
+  if (!pend.length) { el.innerHTML = '<div class="empty"><i class="ti ti-circle-check" style="font-size:28px;display:block;color:#1D9E75;margin-bottom:.4rem"></i>目前沒有待審核的課程</div>'; return; }
+  el.innerHTML = pend.map(c => {
+    const sims = RP.findSimilarCourses(approved, c.name, c.teacher);
+    return `<div class="item" id="p${c.id}">
+      <div class="meta">建立者：${esc(c.creator ? c.creator.display_name + '（' + c.creator.email + '）' : '未知')}・${new Date(c.created_at).toLocaleString('zh-TW')}</div>
+      <div class="row">
+        <input class="in" id="n${c.id}" value="${esc(c.name)}" maxlength="60">
+        <input class="in" id="t${c.id}" value="${esc(c.teacher)}" maxlength="30">
+        <select class="in" id="d${c.id}">${RP.deptOptionsHtml('系所').replace(`value="${c.dept}"`, `value="${c.dept}" selected`)}</select>
+      </div>
+      ${sims.length ? `<div class="sim">⚠️ 可能是既有課程：${sims.map(s => `${esc(s.name)}・${esc(s.teacher)}`).join('、')}<br>
+        <select class="in" id="m${c.id}" style="width:auto;margin-top:6px">${sims.map(s => `<option value="${s.id}">${esc(s.name)}・${esc(s.teacher)}</option>`).join('')}</select>
+        <button class="b gray" onclick="mergeInto(${c.id})">合併到這門課</button></div>` : ''}
+      <div class="btns">
+        <button class="b save" onclick="saveEdit(${c.id})">儲存修改</button>
+        <button class="b ok" onclick="approve(${c.id})">核准公開</button>
+        <button class="b no" onclick="rejectCourse(${c.id})">駁回（刪除）</button>
+      </div></div>`;
+  }).join('');
+}
+
+async function saveEdit(id) {
+  const { error } = await dbAdminUpdate(id, document.getElementById('n' + id).value, document.getElementById('t' + id).value, document.getElementById('d' + id).value);
+  if (error) return alert(error.code === '23505' ? '已有同名同教師的課程，請改用「合併」。' : '儲存失敗：' + error.message);
+  showToast('已儲存'); load();
+}
+async function approve(id) {
+  const saved = await dbAdminUpdate(id, document.getElementById('n' + id).value, document.getElementById('t' + id).value, document.getElementById('d' + id).value);
+  if (saved.error) return alert(saved.error.code === '23505' ? '已有同名同教師的課程，請改用「合併」。' : '失敗：' + saved.error.message);
+  const { error } = await dbAdminReview(id, 'approve');
+  if (error) return alert('失敗：' + error.message);
+  showToast('已核准'); load();
+}
+async function rejectCourse(id) {
+  if (!confirm('確定駁回？這門課底下的評價會一併刪除。')) return;
+  const { error } = await dbAdminReview(id, 'reject');
+  if (error) return alert('失敗：' + error.message);
+  showToast('已駁回'); load();
+}
+async function mergeInto(id) {
+  const to = parseInt(document.getElementById('m' + id).value, 10);
+  if (!confirm('確定合併？評價會轉移到目標課程，這筆待審課程會被刪除。')) return;
+  const { error } = await dbAdminMerge(id, to);
+  if (error) return alert('失敗：' + error.message);
+  showToast('已合併'); load();
+}
+async function mergeManual() {
+  const from = parseInt(document.getElementById('mFrom').value, 10), to = parseInt(document.getElementById('mTo').value, 10);
+  if (!from || !to) return alert('請選擇來源與目標課程');
+  if (from === to) return alert('來源與目標不可相同');
+  if (!confirm('確定合併？來源課程會被刪除。')) return;
+  const { error } = await dbAdminMerge(from, to);
+  if (error) return alert('失敗：' + error.message);
+  showToast('已合併'); load();
+}
+
+window.onAuthChange = init;
+init();
+</script>
+</body>
+</html>

@@ -111,13 +111,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="db.js"></script>
-<script src="modal.js"></script>
-<script src="auth.js"></script>
+<script src="config.js?v=12"></script>
+<script src="db.js?v=12"></script>
+<script src="modal.js?v=12"></script>
+<script src="auth.js?v=12"></script>
 <script>
 const esc = RP.esc;
-const ROLE_LABEL = { student: '在學生', alumni: '校友', teacher: '教師' };
+const ROLE_LABEL = { student: '在學生', alumni: '校友', teacher: '教師', admin: '管理員' };
 const CAREER_KEYWORDS = ['課傳所', '教學設計', '教育學', '課程設計', '數位科技', '語文創作', '藝術設計', '數學教育', '自然科學', '社會發展', '體育', '音樂', '師培', '研究助理', '課輔', '程式設計', '資料分析', '品牌行銷', '人資', '公部門', '非營利組織', '新創'];
 let currentTab = 'reviews';
 
@@ -142,7 +142,7 @@ async function renderProfile() {
   setTimeout(() => { document.getElementById('levelFill').style.width = info.pct + '%'; }, 100);
   document.getElementById('levelNext').textContent = info.lv < 4 ? info.toNext + ' 篇評價後升級' : '最高等級';
   document.getElementById('levelTip').textContent = info.lv < 4 ? `再評 ${info.toNext} 門課即可升至 Lv.${info.lv + 1}。每篇評價可獲得 10 點。` : '你已達到最高貢獻等級！';
-  const perks = [['查看課程雷達圖', true], ['查看評論全文', user.reviewCount >= 1 || user.role !== 'student'], ['解鎖學習資源與職涯機會', user.reviewCount >= 1 || user.role !== 'student'], ['精選評論徽章', info.lv >= 3]];
+  const perks = [['查看課程雷達圖', true], ['查看評論全文', user.unlocked], ['解鎖學習資源與職涯機會', user.unlocked], ['精選評論徽章', info.lv >= 3]];
   document.getElementById('levelPerks').innerHTML = perks.map(([p, on]) => `<span class="perk ${on ? 'unlocked' : ''}"><i class="ti ti-${on ? 'check' : 'lock'}" style="font-size:12px"></i>${p}</span>`).join('');
 
   dbMySaved(user.id).then(s => { document.getElementById('statSaved').textContent = s.length; }).catch(() => { document.getElementById('statSaved').textContent = '0'; });

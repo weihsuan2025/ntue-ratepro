@@ -16,8 +16,9 @@ const RP = {
     eng: '兒英系', tlc: '台文系', music: '音樂系', sci: '自然科教', math: '數資系',
     cs: '數位科技', cis: '資科系', pe: '體育系'
   },
-  diff: { latte: '☕ 拿鐵', americano: '☕☕ 美式', espresso: '☕☕☕ 濃縮' },
-  diffColor: { latte: 'teal', americano: 'amber', espresso: 'coral' },
+  diff: { espresso: '☕☕☕ 濃縮', americano: '☕☕ 美式', latte: '☕ 拿鐵', cocoa: '🍫 可可' },
+  diffDesc: { espresso: '極有挑戰', americano: '有挑戰', latte: '平衡', cocoa: '輕鬆' },
+  diffColor: { espresso: 'coral', americano: 'amber', latte: 'teal', cocoa: 'brown' },
   level: { ug: '大學部', grad: '研究所', inservice: '在職專班' },
   type: { required: '必修', elective: '選修' },
   rc: r => (r >= 4 ? '#1D9E75' : r >= 3 ? '#BA7517' : '#D85A30'),
@@ -32,6 +33,7 @@ function dbMergeCourse(co, st) {
   return {
     id: co.id, name: co.name, teacher: co.teacher, dept: co.dept, credit: co.credit,
     demo: !!co.is_demo,
+    status: co.status || 'approved',
     reviews: n,
     rating: n ? num(st.rating) : null,
     challenge: n ? num(st.challenge) : null,
@@ -89,13 +91,12 @@ async function dbMyReviews(userId) {
   return data || [];
 }
 
-async function dbFindOrCreateCourse({ name, teacher, dept }, userId) {
-  const found = await sb.from('courses').select('id').eq('name', name).eq('teacher', teacher).maybeSingle();
-  if (found.error) throw found.error;
-  if (found.data) return found.data.id;
-  const ins = await sb.from('courses').insert({ name, teacher, dept, created_by: userId }).select('id').single();
-  if (ins.error) throw ins.error;
-  return ins.data.id;
+// 由資料庫統一做「正規化比對」：全半形、空白、「老師／教授」稱謂都視為相同；新課程會進入待審核
+async function dbFindOrCreateCourse({ name, teacher, dept }) {
+  const { data, error } = await sb.rpc('find_or_create_course', { p_name: name, p_teacher: teacher, p_dept: dept });
+  if (error) throw error;
+  const r = Array.isArray(data) ? data[0] : data;
+  return { id: r.out_course_id, status: r.out_status, created: r.out_created };
 }
 
 async function dbInsertReview(row) {
@@ -135,3 +136,63 @@ RP.yearOptionsHtml = () => {
   for (let y = 2026; y >= 1990; y--) h += `<option value="${y}">${y} 年入學</option>`;
   return h;
 };
+
+// ── 評論關鍵字統計（資料庫計算：每個關鍵字有幾則評論提到）──
+async function dbKeywordCounts(courseId) {
+  const { data, error } = await sb.rpc('review_keyword_counts', { p_course_id: courseId });
+  if (error) return [];
+  return data || [];
+}
+
+// ── 相似課程偵測（前端提示用；真正的比對在資料庫）──
+RP.norm = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s·・.\-–—_()（）\[\]【】]+/g, '');
+RP.normTeacher = s => RP.norm(s).replace(/(副教授|助理教授|教授|老師|博士|講師)$/, '');
+RP.lev = (a, b) => {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+};
+RP.similar = (a, b) => {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const m = Math.max(a.length, b.length);
+  if (m < 2) return false;
+  if (Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a))) return true;
+  return RP.lev(a, b) <= Math.max(1, Math.floor(m * 0.25));
+};
+RP.findSimilarCourses = (list, name, teacher) => {
+  const nk = RP.norm(name), tk = RP.normTeacher(teacher);
+  if (!nk) return [];
+  return list.filter(c => {
+    const sameName = RP.similar(nk, RP.norm(c.name));
+    if (!sameName) return false;
+    return !tk || RP.similar(tk, RP.normTeacher(c.teacher));
+  }).slice(0, 5);
+};
+
+// ── 管理員 ──
+async function dbAdminPending() {
+  const { data, error } = await sb.from('courses').select('*').eq('status', 'pending').order('created_at');
+  if (error) throw error;
+  const ids = [...new Set((data || []).map(c => c.created_by).filter(Boolean))];
+  let people = {};
+  if (ids.length) {
+    const p = await sb.from('profiles').select('id, email, display_name').in('id', ids);
+    (p.data || []).forEach(x => { people[x.id] = x; });
+  }
+  return (data || []).map(c => ({ ...c, creator: people[c.created_by] || null }));
+}
+async function dbAdminAllCourses() {
+  const { data, error } = await sb.from('courses').select('id, name, teacher, dept, status').order('name');
+  if (error) throw error;
+  return data || [];
+}
+const dbAdminUpdate = (id, name, teacher, dept) => sb.rpc('admin_update_course', { p_id: id, p_name: name, p_teacher: teacher, p_dept: dept });
+const dbAdminReview = (id, action) => sb.rpc('admin_review_course', { p_id: id, p_action: action });
+const dbAdminMerge = (from, to) => sb.rpc('admin_merge_course', { p_from: from, p_to: to });

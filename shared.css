@@ -81,3 +81,5 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
 .modal-divider::after{content:'';position:absolute;right:0;top:50%;width:42%;height:1px;background:#eee}
 .modal-switch{text-align:center;font-size:13px;color:#888;margin-top:1rem}
 .modal-switch a{color:var(--ntue);cursor:pointer;font-weight:500}
+
+.tag.brown{background:#F3E6DC;color:#5C3A21}

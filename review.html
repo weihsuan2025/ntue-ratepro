@@ -37,6 +37,10 @@ input[type=range]{width:100%;accent-color:var(--ntue);height:6px;cursor:pointer}
 .sel-chip.on.amber{background:#EF9F27;color:#fff;border-color:#EF9F27}
 .sel-chip.on.teal{background:#1D9E75;color:#fff;border-color:#1D9E75}
 .sel-chip.on.purple{background:#6C5CE7;color:#fff;border-color:#6C5CE7}
+.sel-chip.on.coral{background:#D85A30;color:#fff;border-color:#D85A30}
+.sel-chip.on.brown{background:#8B5E3C;color:#fff;border-color:#8B5E3C}
+.suggest{border:1px solid var(--border);border-radius:9px;padding:.6rem .9rem;margin-top:6px;cursor:pointer;font-size:14px;background:#fff}
+.suggest:hover{border-color:var(--ntue-mid);background:#f8f9fe}
 .star-row{display:flex;gap:8px}
 .star{font-size:34px;cursor:pointer;color:#ddd;transition:color .1s,transform .1s;user-select:none;line-height:1}
 .star:hover,.star.on{color:#F59F00}.star:hover{transform:scale(1.1)}
@@ -101,11 +105,19 @@ textarea:focus{border-color:var(--ntue)}
   <!-- STEP 0 -->
   <div id="step0">
     <div class="section">
-      <div class="sec-title"><i class="ti ti-book-2"></i>課程基本資訊 <span class="required">* 必填</span></div>
-      <div class="form-field"><label class="form-label">課程名稱</label><input type="text" id="inputCourseName" class="form-input" placeholder="例如：教育心理學" maxlength="60"></div>
-      <div class="form-field"><label class="form-label">授課教師</label><input type="text" id="inputTeacher" class="form-input" placeholder="例如：王老師" maxlength="30"></div>
-      <div class="form-field" style="margin-bottom:0"><label class="form-label">開課系所</label>
-        <select id="inputDept" class="form-input"></select></div>
+      <div class="sec-title"><i class="ti ti-search"></i>找到你要評價的課程 <span class="required">* 必填</span></div>
+      <div class="form-field" style="margin-bottom:.5rem"><label class="form-label">課程名稱或教師姓名</label>
+        <input type="text" id="inputCourseName" class="form-input" placeholder="輸入關鍵字，從現有課程中選擇" maxlength="60" oninput="onCourseInput()" autocomplete="off"></div>
+      <div id="courseSuggest"></div>
+      <div id="pickedBox"></div>
+      <div style="font-size:13px;color:var(--muted);margin-top:.9rem">找不到你的課？<a href="#" onclick="showNewCourse();return false" style="color:var(--ntue);font-weight:500">新增課程（需經審核）</a></div>
+      <div id="newCourseForm" style="display:none;margin-top:1rem;padding-top:1rem;border-top:1px dashed var(--border)">
+        <div class="notice warn"><i class="ti ti-shield-check"></i><p>為了確保資料真實，新增的課程會先送交管理員審核，通過後才會公開。請填寫與選課系統一致的完整課程名稱與教師姓名。</p></div>
+        <div class="form-field"><label class="form-label">課程名稱（完整名稱）</label><input type="text" id="newName" class="form-input" maxlength="60" oninput="checkDuplicates()"></div>
+        <div class="form-field"><label class="form-label">授課教師</label><input type="text" id="newTeacher" class="form-input" maxlength="30" oninput="checkDuplicates()"></div>
+        <div class="form-field"><label class="form-label">開課系所</label><select id="inputDept" class="form-input"><option value="">請選擇系所</option><optgroup label="教育學院"><option value="edm">教育經營與管理學系</option><option value="edu">教育學系</option><option value="ceac">課程與教學傳播科技研究所</option><option value="ece">幼兒與家庭教育學系</option><option value="sped">特殊教育學系</option><option value="psy">心理與諮商學系</option><option value="social">社會與區域發展學系</option><option value="law">文教法律研究所</option></optgroup><optgroup label="人文藝術學院"><option value="art">藝術與造形設計學系</option><option value="cci">文化創意產業經營學系</option><option value="lang">語文與創作學系</option><option value="eng">兒童英語教育學系</option><option value="tlc">台灣語言與文化學系</option><option value="music">音樂學系</option></optgroup><optgroup label="理學院"><option value="sci">自然科學教育學系</option><option value="math">數學暨資訊教育學系</option><option value="cs">數位科技設計學系</option><option value="cis">資訊科學系</option><option value="pe">體育學系</option></optgroup></select></div>
+        <div id="dupWarn"></div>
+      </div>
     </div>
     <div class="btn-row"><button class="btn-next" onclick="goFromStep0()">下一步：結構化評分 →</button></div>
   </div>
@@ -165,10 +177,12 @@ textarea:focus{border-color:var(--ntue)}
     <div class="section">
       <div class="sec-title"><i class="ti ti-coffee"></i>難易度 <span class="required">* 必填</span></div>
       <div class="chip-group">
-        <div class="sel-chip teal" data-g="diff" data-v="latte">☕ 拿鐵（輕鬆）</div>
-        <div class="sel-chip teal" data-g="diff" data-v="americano">☕☕ 美式（中等）</div>
-        <div class="sel-chip teal" data-g="diff" data-v="espresso">☕☕☕ 濃縮（硬核）</div>
-      </div></div>
+        <div class="sel-chip brown" data-g="diff" data-v="cocoa">🍫 可可・輕鬆</div>
+        <div class="sel-chip teal" data-g="diff" data-v="latte">☕ 拿鐵・平衡</div>
+        <div class="sel-chip amber" data-g="diff" data-v="americano">☕☕ 美式・有挑戰</div>
+        <div class="sel-chip coral" data-g="diff" data-v="espresso">☕☕☕ 濃縮・極有挑戰</div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.8;margin-top:.75rem">把課程難易度當成一杯咖啡：<b>可可</b>輕鬆、<b>拿鐵</b>平衡、<b>美式</b>有挑戰、<b>濃縮</b>極有挑戰。</div></div>
     <div class="btn-row"><button class="btn-back" onclick="goStep(1)">← 上一步</button><button class="btn-next" onclick="toStep3()">下一步：文字評論 →</button></div>
   </div>
 
@@ -205,7 +219,7 @@ textarea:focus{border-color:var(--ntue)}
   <div style="max-width:500px;margin:2rem auto;text-align:center">
     <div class="success-icon"><i class="ti ti-check"></i></div>
     <div style="font-size:1.25rem;font-weight:700;margin-bottom:.6rem">評價送出成功！</div>
-    <div style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:1.75rem">感謝你的貢獻，你的評價已發布。現在可以查看所有同學的完整評論了。</div>
+    <div id="reviewSuccessMsg" style="font-size:14px;color:var(--muted);line-height:1.7;margin-bottom:1.75rem">感謝你的貢獻，你的評價已發布。現在可以查看所有同學的完整評論了。</div>
     <div class="level-card">
       <div style="font-size:12px;color:var(--muted);margin-bottom:.65rem;font-weight:500">貢獻等級</div>
       <div style="display:flex;align-items:center;gap:12px"><div class="level-track"><div class="level-fill" id="reviewLevelFill"></div></div><div id="reviewLevelName" style="font-size:14px;font-weight:700;color:var(--ntue);white-space:nowrap"></div></div>
@@ -219,10 +233,10 @@ textarea:focus{border-color:var(--ntue)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="db.js"></script>
-<script src="modal.js"></script>
-<script src="auth.js"></script>
+<script src="config.js?v=12"></script>
+<script src="db.js?v=12"></script>
+<script src="modal.js?v=12"></script>
+<script src="auth.js?v=12"></script>
 <script>
 const scores = [3, 3, 3, 3, 3];
 const colors = ['#F59F00', '#3B5BDB', '#1D9E75', '#D85A30', '#6C5CE7'];
@@ -235,6 +249,7 @@ async function initPage() {
   $('inputDept').innerHTML = RP.deptOptionsHtml();
   await authReady;
   updateLoginBanner();
+  loadCatalog();
   const id = parseInt(new URLSearchParams(location.search).get('id'), 10);
   if (id) { try { courseInfo = await dbFetchCourse(id); } catch (e) {} }
   if (courseInfo) {
@@ -249,13 +264,66 @@ async function initPage() {
   initRadar();
 }
 
+let catalog = [], picked = null, newCourse = null, dupCount = 0, dupAck = false;
+
+async function loadCatalog() { try { catalog = await dbFetchCourses(); } catch (e) { catalog = []; } }
+
+function suggestHtml(c) {
+  return `<div class="suggest" onclick="pickCourse(${c.id})"><div><strong>${RP.esc(c.name)}</strong> <span style="color:var(--muted)">· ${RP.esc(c.teacher)}</span></div>
+    <div style="font-size:11px;color:var(--muted)">${RP.esc(RP.deptShort[c.dept] || '')}${c.status === 'pending' ? ' · 審核中' : ''}${c.demo ? ' · 模擬資料' : ''} · ${c.reviews} 筆評價</div></div>`;
+}
+function onCourseInput() {
+  const q = $('inputCourseName').value.trim(), box = $('courseSuggest');
+  picked = null; renderPicked();
+  if (!q) { box.innerHTML = ''; return; }
+  const nq = RP.norm(q), tq = RP.normTeacher(q);
+  const hits = catalog.filter(c => RP.norm(c.name).includes(nq) || RP.normTeacher(c.teacher).includes(tq) || RP.similar(nq, RP.norm(c.name))).slice(0, 6);
+  box.innerHTML = hits.length ? hits.map(suggestHtml).join('') : '<div style="font-size:13px;color:var(--muted);padding:.5rem 0">沒有找到符合的課程。</div>';
+}
+function pickCourse(id) {
+  picked = catalog.find(c => c.id === id) || null;
+  $('courseSuggest').innerHTML = ''; $('newCourseForm').style.display = 'none';
+  if (picked) $('inputCourseName').value = picked.name;
+  renderPicked();
+}
+function renderPicked() {
+  $('pickedBox').innerHTML = picked ? `<div class="notice" style="background:#E1F5EE;margin:.75rem 0 0"><i class="ti ti-circle-check" style="color:#1D9E75"></i>
+    <p style="color:#085041">已選擇：<strong>${RP.esc(picked.name)}</strong> · ${RP.esc(picked.teacher)}（${RP.esc(RP.dept[picked.dept] || '')}）${picked.demo ? '・模擬課程' : ''}</p></div>` : '';
+}
+function showNewCourse() {
+  picked = null; renderPicked(); $('courseSuggest').innerHTML = '';
+  $('newCourseForm').style.display = 'block';
+  if (!$('newName').value) $('newName').value = $('inputCourseName').value.trim();
+  checkDuplicates();
+}
+function checkDuplicates() {
+  dupAck = false;
+  const hits = RP.findSimilarCourses(catalog, $('newName').value.trim(), $('newTeacher').value.trim());
+  dupCount = hits.length;
+  $('dupWarn').innerHTML = hits.length ? `<div class="notice warn"><i class="ti ti-alert-triangle"></i><div>
+    <p>已有相似的課程，請確認是不是同一門（避免評價分散，或寫錯字）：</p>${hits.map(suggestHtml).join('')}
+    <p style="margin-top:.5rem">都不是的話，再按一次「下一步」即可送審。</p></div></div>` : '';
+}
+function showChip(name, teacher, dept, tag) {
+  $('courseChipArea').innerHTML = `<div class="course-chip"><i class="ti ti-book-2" style="font-size:14px;color:var(--ntue)"></i><strong>${RP.esc(name)}</strong><span>· ${RP.esc(teacher)}${dept ? ' · ' + RP.esc(dept) : ''}${tag ? ' · ' + RP.esc(tag) : ''}</span></div>`;
+}
 function goFromStep0() {
-  const name = $('inputCourseName').value.trim(), teacher = $('inputTeacher').value.trim(), dept = $('inputDept').value;
-  if (!name) return alert('請填寫課程名稱');
-  if (!teacher) return alert('請填寫授課教師');
-  if (!dept) return alert('請選擇開課系所');
-  $('courseChipArea').innerHTML = `<div class="course-chip"><i class="ti ti-book-2" style="font-size:14px;color:var(--ntue)"></i><strong>${RP.esc(name)}</strong><span>· ${RP.esc(teacher)} · ${RP.esc(RP.dept[dept])}</span></div>`;
-  goStep(1);
+  if (picked) {
+    newCourse = null;
+    showChip(picked.name, picked.teacher, RP.dept[picked.dept], picked.status === 'pending' ? '審核中' : '');
+    return goStep(1);
+  }
+  if ($('newCourseForm').style.display === 'block') {
+    const name = $('newName').value.trim(), teacher = $('newTeacher').value.trim(), dept = $('inputDept').value;
+    if (!name) return alert('請填寫課程名稱');
+    if (!teacher) return alert('請填寫授課教師');
+    if (!dept) return alert('請選擇開課系所');
+    if (dupCount > 0 && !dupAck) { dupAck = true; return alert('已有相似的課程，請先確認是不是同一門；若都不是，請再按一次「下一步」。'); }
+    newCourse = { name, teacher, dept };
+    showChip(name, teacher, RP.dept[dept], '新課程・待審核');
+    return goStep(1);
+  }
+  alert('請先從清單選擇課程，或按「新增課程」');
 }
 function backFromStep1() { if (fromCourse) location.href = 'course.html?id=' + courseId; else goStep(0); }
 
@@ -320,9 +388,11 @@ async function submitReview() {
 
   const btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…';
   try {
-    let cid = courseId;
+    let cid = courseId || (picked ? picked.id : null);
+    let courseStatus = (courseInfo && courseInfo.status) || (picked && picked.status) || 'approved';
     if (!cid) {
-      cid = await dbFindOrCreateCourse({ name: $('inputCourseName').value.trim(), teacher: $('inputTeacher').value.trim(), dept: $('inputDept').value }, user.id);
+      const res = await dbFindOrCreateCourse(newCourse);
+      cid = res.id; courseStatus = res.status;
     }
     const anon = $('anonToggle').classList.contains('on');
     const displayName = anon ? (RP.deptShort[user.dept] || '本校') + '學生' : user.name;
@@ -343,7 +413,12 @@ async function submitReview() {
     const info = levelInfo(getUser().points);
     $('reviewLevelName').textContent = 'Lv.' + info.lv + ' ' + info.label;
     $('reviewLevelTip').textContent = info.lv < 4 ? `再評 ${info.toNext} 門課即可升至 Lv.${info.lv + 1}` : '你已達到最高貢獻等級！';
-    $('reviewBackToCourse').href = 'course.html?id=' + cid;
+    const pending = courseStatus === 'pending';
+    $('reviewSuccessMsg').textContent = pending
+      ? '你新增的課程已送交管理員審核，通過後會公開；課程審核通過後，你的評價才會計入解鎖資格。'
+      : '感謝你的貢獻，你的評價已發布。現在可以查看所有同學的完整評論了。';
+    $('reviewBackToCourse').href = pending ? 'profile.html' : 'course.html?id=' + cid;
+    $('reviewBackToCourse').textContent = pending ? '查看我的評價 →' : '查看課程評論 →';
     $('formArea').style.display = 'none'; $('reviewSuccessView').style.display = 'block';
     setTimeout(() => { $('reviewLevelFill').style.width = info.pct + '%'; }, 400);
     scrollTo({ top: 0, behavior: 'smooth' });
