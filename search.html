@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="shared.css?v=13">
 <style>
 .search-topbar{background:var(--ntue);padding:.85rem 2rem;display:flex;align-items:center;gap:12px}
 .search-wrap{flex:1;display:flex;align-items:center;background:rgba(255,255,255,.15);border-radius:9px;padding:0 14px;height:40px;gap:8px;max-width:500px}
@@ -51,7 +51,28 @@
 .empty{text-align:center;padding:4rem 1rem;color:var(--muted)}
 .empty i{font-size:40px;display:block;margin-bottom:1rem;color:#ddd}
 .empty a{color:var(--ntue);font-weight:500;text-decoration:none}
-@media(max-width:640px){.layout{grid-template-columns:1fr}.sidebar{display:none}}
+.mobile-filterbar{display:none}
+.filter-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.link-btn{background:none;border:none;color:var(--ntue);font-size:13px;cursor:pointer;font-family:inherit;padding:0}
+.done-btn{display:none}
+.fcount{background:#FFD43B;color:#1a1a2e;border-radius:20px;padding:0 8px;font-size:12px;font-weight:700;margin-left:4px}
+.fcount:empty{display:none}
+@media(max-width:640px){
+  .search-topbar{padding:.75rem 1rem}
+  .mobile-filterbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:.7rem 1rem;background:#fff;border-bottom:1px solid var(--border)}
+  .filter-toggle{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--ntue);color:var(--ntue);border-radius:9px;padding:8px 14px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit}
+  .filter-toggle.active{background:var(--ntue);color:#fff}
+  .fmini{font-size:13px;color:var(--muted)}
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none;border-right:none;border-bottom:1px solid var(--border);padding:1.1rem 1rem}
+  .layout.filters-open .sidebar{display:block}
+  .result-header{display:none}
+  .result-area{padding:1rem}
+  .course-card{padding:1rem 1.1rem}
+  .card-bottom{flex-direction:column;align-items:stretch}
+  .mini-bars{width:100%}
+  .done-btn{display:block;width:100%;background:var(--ntue);color:#fff;border:none;border-radius:9px;padding:12px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit}
+}
 </style>
 </head>
 <body>
@@ -76,8 +97,14 @@
   </div>
 </div>
 
+<div class="mobile-filterbar">
+  <button class="filter-toggle" id="filterToggle" onclick="toggleFilters()"><i class="ti ti-adjustments-horizontal"></i> 篩選與排序 <span class="fcount" id="filterCount"></span></button>
+  <span class="fmini" id="resultMini"></span>
+</div>
+
 <div class="layout">
   <div class="sidebar">
+    <div class="filter-actions"><span style="font-weight:700;font-size:14px">篩選條件</span><button class="link-btn" onclick="resetFilters()">清除全部</button></div>
     <div class="filter-section">
       <span class="filter-label">難易度</span>
       <div class="chip-group" id="diffFilter">
@@ -141,6 +168,7 @@
         <option value="challenge">挑戰度↑</option>
       </select></div>
     </div>
+    <button class="done-btn" onclick="toggleFilters()">查看結果</button>
   </div>
 
   <div class="result-area">
@@ -151,10 +179,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="modal.js?v=12"></script>
-<script src="auth.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="modal.js?v=13"></script>
+<script src="auth.js?v=13"></script>
 <script>
 let ALL = [];
 const state = { search: '', diff: 'all', dept: 'all', minRating: 1, maxHours: 20, exams: [], sort: 'reviews' };
@@ -226,6 +254,9 @@ function renderCard(c) {
 function render() {
   const list = getFiltered();
   document.getElementById('countSpan').textContent = list.length;
+  const fc = activeFilterCount();
+  document.getElementById('filterCount').textContent = fc || '';
+  document.getElementById('resultMini').textContent = '找到 ' + list.length + ' 門課程';
   const el = document.getElementById('resultList');
   if (!ALL.length) {
     el.innerHTML = `<div class="empty"><i class="ti ti-book-off"></i>還沒有任何課程<br><span style="font-size:13px;display:block;margin-top:6px">登入後到 <a href="review.html">撰寫評價</a> 新增第一門課</span></div>`;
@@ -248,6 +279,24 @@ async function load() {
       `<div class="empty"><i class="ti ti-alert-circle"></i>無法載入課程資料<br><span style="font-size:13px;display:block;margin-top:6px">${RP.esc(e.message || '')}</span></div>`;
     return;
   }
+  render();
+}
+
+function toggleFilters() {
+  const open = document.querySelector('.layout').classList.toggle('filters-open');
+  document.getElementById('filterToggle').classList.toggle('active', open);
+  if (!open) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function activeFilterCount() {
+  return (state.diff !== 'all') + (state.dept !== 'all') + (state.minRating > 1) + (state.maxHours < 20) + state.exams.length;
+}
+function resetFilters() {
+  state.diff = 'all'; state.dept = 'all'; state.minRating = 1; state.maxHours = 20; state.exams = []; state.sort = 'reviews';
+  document.querySelectorAll('#diffFilter .chip, #deptFilter .chip').forEach(x => x.classList.toggle('on', x.dataset.val === 'all'));
+  document.querySelectorAll('#examFilter .chip').forEach(x => x.classList.remove('on'));
+  document.getElementById('minRating').value = 1; document.getElementById('minRatingVal').textContent = '1★';
+  document.getElementById('maxHours').value = 20; document.getElementById('maxHoursVal').textContent = '20hr';
+  document.getElementById('sortSelect').value = 'reviews';
   render();
 }
 

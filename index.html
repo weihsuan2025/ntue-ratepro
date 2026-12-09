@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="shared.css?v=13">
 <style>
 /* ── HERO ── */
 .hero{background:var(--ntue);padding:4rem 2rem 5rem;position:relative;overflow:hidden}
@@ -82,6 +82,19 @@ footer span{color:#FFD43B}
 .coffee-card.americano{border-top:4px solid #F59F00}.coffee-card.americano .coffee-level{background:#FFF3CD;color:#B45309}
 .coffee-card.latte{border-top:4px solid #1D9E75}.coffee-card.latte .coffee-level{background:#E1F8F0;color:#0B7A55}
 .coffee-card.cocoa{border-top:4px solid #8B5E3C}.coffee-card.cocoa .coffee-level{background:#F3E6DC;color:#5C3A21}
+@media(max-width:640px){
+  .hero{padding:2.5rem 1.25rem 3rem}
+  .hero h1{font-size:2rem}
+  .hero p{font-size:.95rem;margin-bottom:1.5rem}
+  .btn-yellow,.btn-ghost{padding:11px 20px;font-size:14px}
+  .stats-strip{padding:1rem}
+  .stat-n{font-size:1.3rem}
+  .section{padding:2rem 1.25rem}
+  .section-title{font-size:1.35rem}
+  .feat-card{padding:1.35rem}
+  .cta-band{padding:2.5rem 1.25rem}
+  .cta-band h2{font-size:1.6rem}
+}
 </style>
 </head>
 <body>
@@ -208,10 +221,10 @@ footer span{color:#FFD43B}
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="modal.js?v=12"></script>
-<script src="auth.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="modal.js?v=13"></script>
+<script src="auth.js?v=13"></script>
 <script>
 dbFetchSiteStats().then(s => {
   document.getElementById('statReviews').textContent = s.reviews;

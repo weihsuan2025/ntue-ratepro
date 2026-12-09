@@ -223,7 +223,7 @@ function updateNavUser() {
   if (!navRight) return;
   if (__user) {
     const initial = RP.esc(__user.name.charAt(0).toUpperCase());
-    const adminLink = __user.role === 'admin' ? '<a href="admin.html" class="nav-username" style="margin-right:6px">審核</a>' : '';
+    const adminLink = __user.role === 'admin' ? '<a href="admin.html" class="nav-admin">審核</a>' : '';
     navRight.innerHTML = `<div class="nav-user">${adminLink}
       <a href="profile.html" class="nav-avatar" title="個人頁面">${initial}</a>
       <a href="profile.html" class="nav-username">${RP.esc(__user.name)}</a>

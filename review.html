@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="shared.css?v=13">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 .progress-wrap{background:#DEE2F5;height:4px}
@@ -70,6 +70,7 @@ textarea:focus{border-color:var(--ntue)}
 .level-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1.5rem;text-align:left}
 .level-track{flex:1;height:9px;background:#f0f0f0;border-radius:99px;overflow:hidden}
 .level-fill{height:100%;background:var(--ntue);border-radius:99px;width:0;transition:width 1s .3s}
+@media(max-width:640px){.form-body{padding:1.25rem 1rem 3rem}.section{padding:1.15rem}.step-item{font-size:11px;padding:.6rem .2rem}}
 </style>
 </head>
 <body>
@@ -233,10 +234,10 @@ textarea:focus{border-color:var(--ntue)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="modal.js?v=12"></script>
-<script src="auth.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="modal.js?v=13"></script>
+<script src="auth.js?v=13"></script>
 <script>
 const scores = [3, 3, 3, 3, 3];
 const colors = ['#F59F00', '#3B5BDB', '#1D9E75', '#D85A30', '#6C5CE7'];

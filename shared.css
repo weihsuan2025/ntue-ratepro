@@ -83,3 +83,20 @@ body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text
 .modal-switch a{color:var(--ntue);cursor:pointer;font-weight:500}
 
 .tag.brown{background:#F3E6DC;color:#5C3A21}
+
+/* ── RWD（手機版）── */
+body{overflow-x:hidden}
+img,canvas,svg{max-width:100%}
+.nav-admin{font-size:13px;font-weight:500;color:var(--ntue);text-decoration:none;margin-right:6px}
+@media(max-width:640px){
+  .nav{padding:0 1rem}
+  .nav-inner{flex-wrap:wrap;height:auto;gap:.15rem .75rem;padding:.55rem 0 .4rem}
+  .nav-logo{order:1;font-size:1rem}
+  #navRight{order:2;margin-left:auto}
+  .nav-links{order:3;width:100%;margin-left:0;gap:1.25rem;overflow-x:auto;white-space:nowrap;padding:.1rem 0 .2rem;-webkit-overflow-scrolling:touch}
+  .nav-links a{font-size:14px;padding:.3rem 0}
+  .nav-cta{padding:6px 14px;font-size:13px}
+  .nav-username{display:none}
+  .page-header,.hero-band{padding-left:1rem;padding-right:1rem}
+  .modal{padding:1.5rem 1.25rem}
+}

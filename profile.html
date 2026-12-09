@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="shared.css?v=13">
 <style>
 .hero-band{background:var(--ntue);padding:2rem 2rem 3.5rem}
 .hero-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:1.25rem}
@@ -62,6 +62,7 @@
 .unsave-btn{font-size:12px;color:#aaa;background:none;border:none;cursor:pointer;font-family:inherit;padding:4px 8px;margin-left:auto}
 .unsave-btn:hover{color:#E24B4A}
 @media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.body{padding:0 1rem 3rem}.hero-band{padding:1.5rem 1rem 3rem}.section{padding:1.15rem}.avatar-big{width:52px;height:52px;font-size:22px}}
 </style>
 </head>
 <body>
@@ -111,10 +112,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=12"></script>
-<script src="db.js?v=12"></script>
-<script src="modal.js?v=12"></script>
-<script src="auth.js?v=12"></script>
+<script src="config.js?v=13"></script>
+<script src="db.js?v=13"></script>
+<script src="modal.js?v=13"></script>
+<script src="auth.js?v=13"></script>
 <script>
 const esc = RP.esc;
 const ROLE_LABEL = { student: '在學生', alumni: '校友', teacher: '教師', admin: '管理員' };
