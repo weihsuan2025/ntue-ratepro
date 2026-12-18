@@ -196,3 +196,20 @@ async function dbAdminAllCourses() {
 const dbAdminUpdate = (id, name, teacher, dept) => sb.rpc('admin_update_course', { p_id: id, p_name: name, p_teacher: teacher, p_dept: dept });
 const dbAdminReview = (id, action) => sb.rpc('admin_review_course', { p_id: id, p_action: action });
 const dbAdminMerge = (from, to) => sb.rpc('admin_merge_course', { p_from: from, p_to: to });
+
+// ── 學習資源（共筆／考古題／課本轉讓）──
+RP.resType = { notes: '共筆整理', exam: '考古題', book: '課本轉讓' };
+RP.safeUrl = u => (/^https?:\/\//i.test(u || '') ? u : null);
+
+async function dbListResources(courseId) {
+  const { data, error } = await sb.from('resources').select('*').eq('course_id', courseId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+async function dbMyResources(userId) {
+  const { data, error } = await sb.from('resources').select('*, courses(id, name, teacher)').eq('uploader_id', userId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+const dbAddResource = row => sb.from('resources').insert(row);
+const dbDeleteResource = id => sb.from('resources').delete().eq('id', id);

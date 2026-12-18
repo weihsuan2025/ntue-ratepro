@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=13">
+<link rel="stylesheet" href="shared.css?v=14">
 <style>
 .hero-band{background:var(--ntue);padding:2rem 2rem 3.5rem}
 .hero-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:1.25rem}
@@ -112,10 +112,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=13"></script>
-<script src="db.js?v=13"></script>
-<script src="modal.js?v=13"></script>
-<script src="auth.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="db.js?v=14"></script>
+<script src="modal.js?v=14"></script>
+<script src="auth.js?v=14"></script>
 <script>
 const esc = RP.esc;
 const ROLE_LABEL = { student: '在學生', alumni: '校友', teacher: '教師', admin: '管理員' };
@@ -148,7 +148,7 @@ async function renderProfile() {
 
   dbMySaved(user.id).then(s => { document.getElementById('statSaved').textContent = s.length; }).catch(() => { document.getElementById('statSaved').textContent = '0'; });
 
-  const tabs = [{ id: 'reviews', label: '我的評價', icon: 'ti-message-circle' }, { id: 'saved', label: '收藏課程', icon: 'ti-bookmark' }, { id: 'resources', label: '分享學習資源（示範）', icon: 'ti-books' }];
+  const tabs = [{ id: 'reviews', label: '我的評價', icon: 'ti-message-circle' }, { id: 'saved', label: '收藏課程', icon: 'ti-bookmark' }, { id: 'resources', label: '分享學習資源', icon: 'ti-books' }];
   if (user.role === 'alumni') tabs.push({ id: 'career', label: '職涯資源（示範）', icon: 'ti-briefcase' });
   document.getElementById('profileTabs').innerHTML = tabs.map(t => `<div class="p-tab ${t.id === currentTab ? 'active' : ''}" onclick="switchProfileTab('${t.id}')"><i class="ti ${t.icon}"></i> ${t.label}</div>`).join('');
   renderTabContent();
@@ -180,7 +180,8 @@ async function renderTabContent() {
         : `<div class="section"><div class="empty-state"><i class="ti ti-bookmark-off"></i>還沒有收藏課程<br><a href="search.html">去搜尋課程 →</a></div></div>`;
     } catch (e) { el.innerHTML = `<div class="section"><div class="empty-state">無法載入：${esc(e.message || '')}</div></div>`; }
   } else if (currentTab === 'resources') {
-    el.innerHTML = renderShareResources(user);
+    el.innerHTML = '<div class="section"><div class="empty-state"><i class="ti ti-loader-2"></i>載入中…</div></div>';
+    el.innerHTML = await renderShareResources(user);
   } else if (currentTab === 'career') {
     el.innerHTML = renderCareerShare(user);
   }
@@ -190,15 +191,67 @@ async function unsave(courseId) { await dbSetSaved(courseId, getUser().id, false
 
 function localList(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } }
 
-function renderShareResources(user) {
-  const mine = localList('rp_resources').filter(r => r.uploaderEmail === user.email);
+async function renderShareResources(user) {
+  let courses = [], mine = [];
+  try { courses = (await dbFetchCourses()).filter(c => c.status === 'approved'); } catch (e) {}
+  try { mine = await dbMyResources(user.id); } catch (e) {}
+  const opts = courses.map(c => `<option value="${c.id}">${esc(c.name)}・${esc(c.teacher)}</option>`).join('');
   return `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-books"></i>分享學習資源</div></div>
-    <div class="demo-note"><i class="ti ti-info-circle"></i>示範功能：這裡的內容只儲存在本機瀏覽器，尚未同步到資料庫。</div>
-    <div class="form-row"><label>資源類型</label><select id="resType" class="form-input"><option value="">請選擇</option><option value="共筆整理">共筆整理</option><option value="考古題">考古題</option><option value="課本轉讓">課本轉讓</option></select></div>
-    <div class="form-row"><label>對應課程名稱</label><input type="text" id="resCourseName" class="form-input" maxlength="60"></div>
-    <div class="form-row"><label>資源標題</label><input type="text" id="resTitle" class="form-input" maxlength="80"></div>
-    <button class="submit-btn" onclick="submitResource()"><i class="ti ti-upload"></i> 儲存</button>
-    ${mine.length ? `<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)">${mine.map(r => `<div style="background:#f8f9fe;border-radius:8px;padding:.7rem 1rem;margin-bottom:8px;font-size:13px"><strong>${esc(r.title)}</strong> <span class="tag gray">${esc(r.type)}</span><br><span style="color:var(--muted)">${esc(r.courseName)}</span></div>`).join('')}</div>` : ''}</div>`;
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:1rem">分享共筆、考古題或課本轉讓，幫助其他同學。資源只有已解鎖（寫過評價）的同學看得到，會顯示在對應課程頁的「學習資源」分頁。</p>
+    <div class="demo-note"><i class="ti ti-shield-check"></i>請確認你有權分享此內容；請勿上傳整本受著作權保護的教材，也不要包含個人資料。檔案請放在雲端硬碟或文件，再貼上「分享連結」。</div>
+    <div class="form-row"><label>資源類型</label><select id="resType" class="form-input" onchange="onResTypeChange()">
+      <option value="">請選擇</option><option value="notes">共筆整理</option><option value="exam">考古題</option><option value="book">課本轉讓</option></select></div>
+    <div class="form-row"><label>對應課程</label><select id="resCourse" class="form-input"><option value="">請選擇課程</option>${opts}</select>
+      <div style="font-size:11px;color:var(--muted);margin-top:.3rem">找不到課程？請先到「撰寫評價」新增課程，審核通過後即可選擇。</div></div>
+    <div class="form-row"><label>資源標題</label><input type="text" id="resTitle" class="form-input" maxlength="80" placeholder="例如：114-1 期末完整共筆"></div>
+    <div class="form-row"><label>資源連結 <span id="resUrlHint" style="font-weight:400;color:var(--muted)">（必填，https:// 開頭）</span></label><input type="url" id="resUrl" class="form-input" maxlength="500" placeholder="https://drive.google.com/..."></div>
+    <div class="form-row"><label>說明（選填）</label><textarea id="resDesc" class="form-input" rows="2" maxlength="300" placeholder="內容範圍、學期、注意事項…"></textarea></div>
+    <div id="bookFields" style="display:none">
+      <div class="form-row"><label>轉讓價格</label><input type="text" id="resPrice" class="form-input" maxlength="30" placeholder="例如：350 元／可議"></div>
+      <div class="form-row"><label>聯絡方式</label><input type="text" id="resContact" class="form-input" maxlength="60" placeholder="例如：Instagram 帳號或 LINE ID">
+        <div style="font-size:11px;color:var(--muted);margin-top:.3rem">只有已解鎖的同學看得到，請勿填寫電話或住址。</div></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:.5rem 0 1rem;cursor:pointer"><input type="checkbox" id="resAnon" checked> 匿名分享（顯示為「${esc(RP.deptShort[user.dept] || '本校')}同學」）</label>
+    <button class="submit-btn" onclick="submitResource()"><i class="ti ti-upload"></i> 發布資源</button>
+    ${mine.length ? `<div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
+      <div style="font-size:13px;font-weight:700;margin-bottom:.75rem">我分享的資源（${mine.length}）</div>
+      ${mine.map(r => `<div style="background:#f8f9fe;border-radius:8px;padding:.75rem 1rem;margin-bottom:8px;font-size:13px;display:flex;gap:10px;align-items:flex-start">
+        <div style="flex:1;min-width:0"><strong>${esc(r.title)}</strong> <span class="tag gray">${esc(RP.resType[r.type] || r.type)}</span><br>
+        <span style="color:var(--muted)">${esc(r.courses ? r.courses.name : '')}${r.courses ? '・' + esc(r.courses.teacher) : ''}</span></div>
+        <button class="unsave-btn" onclick="removeResource(${r.id})">刪除</button></div>`).join('')}</div>` : ''}</div>`;
+}
+
+function onResTypeChange() {
+  const t = document.getElementById('resType').value;
+  document.getElementById('bookFields').style.display = t === 'book' ? 'block' : 'none';
+  document.getElementById('resUrlHint').textContent = t === 'book' ? '（選填）' : '（必填，https:// 開頭）';
+}
+
+async function submitResource() {
+  const user = getUser(), g = id => document.getElementById(id).value.trim();
+  const type = g('resType'), courseId = parseInt(g('resCourse'), 10), title = g('resTitle'), url = g('resUrl');
+  if (!type || !courseId || !title) return alert('請選擇資源類型、課程，並填寫標題');
+  if (type !== 'book' && !url) return alert('請貼上資源連結');
+  if (url && !RP.safeUrl(url)) return alert('連結必須以 http:// 或 https:// 開頭');
+  const anon = document.getElementById('resAnon').checked;
+  const { error } = await dbAddResource({
+    course_id: courseId, type, title, url: url || null,
+    description: g('resDesc') || null,
+    price: type === 'book' ? (g('resPrice') || null) : null,
+    contact: type === 'book' ? (g('resContact') || null) : null,
+    uploader_id: user.id,
+    uploader_name: anon ? (RP.deptShort[user.dept] || '本校') + '同學' : user.name
+  });
+  if (error) return alert('發布失敗：' + error.message);
+  showToast('已發布，同學可以在該課程頁看到');
+  renderTabContent();
+}
+
+async function removeResource(id) {
+  if (!confirm('確定刪除這則資源？')) return;
+  const { error } = await dbDeleteResource(id);
+  if (error) return alert('刪除失敗：' + error.message);
+  renderTabContent();
 }
 
 function renderCareerShare(user) {

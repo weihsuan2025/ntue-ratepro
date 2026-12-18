@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=13">
+<link rel="stylesheet" href="shared.css?v=14">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 .hero-band{background:var(--ntue);padding:1.5rem 2rem 2rem}
@@ -66,6 +66,8 @@
 .res-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
 .res-icon.blue{background:#E6F1FB;color:#185FA5}.res-icon.amber{background:#FAEEDA;color:#854F0B}.res-icon.teal{background:#E1F5EE;color:#0F6E56}
 .res-name{font-size:13px;font-weight:500}.res-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.res-row{display:flex;gap:10px;padding:.85rem 0;border-bottom:1px solid var(--border)}
+.res-row:last-child{border-bottom:none}
 .career-card{background:#f8f9fe;border-radius:10px;padding:1rem 1.25rem;margin-bottom:12px;border-left:3px solid var(--ntue)}
 .career-type{font-size:11px;font-weight:700;margin-bottom:.3rem;display:flex;align-items:center;gap:5px}
 .career-title{font-size:14px;font-weight:500;margin-bottom:.35rem}
@@ -119,10 +121,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=13"></script>
-<script src="db.js?v=13"></script>
-<script src="modal.js?v=13"></script>
-<script src="auth.js?v=13"></script>
+<script src="config.js?v=14"></script>
+<script src="db.js?v=14"></script>
+<script src="modal.js?v=14"></script>
+<script src="auth.js?v=14"></script>
 <script>
 let course = null, radarChart = null, currentTab = 'review', saved = false;
 const esc = RP.esc;
@@ -330,16 +332,29 @@ function filterReviews(q) {
 }
 
 /* ── 學習資源／職涯機會（示範內容）── */
-function renderResourcePanel() {
-  const id = course.id;
-  document.getElementById('panelResource').innerHTML = `
-    <div class="demo-note"><i class="ti ti-info-circle"></i>以下為示範資料，用來展示功能版型；正式版將由同學與校友上傳。</div>
-    <div class="section"><div class="sec-title"><i class="ti ti-notes"></i>共筆整理</div><div class="res-grid">
-      <a class="res-item" href="resource.html?type=notes&id=${id}"><div class="res-icon blue"><i class="ti ti-notes"></i></div><div><div class="res-name">期末完整共筆（示範）</div><div class="res-meta">示範資料</div></div></a></div></div>
-    <div class="section"><div class="sec-title"><i class="ti ti-file-description"></i>歷年考古題</div><div class="res-grid">
-      <a class="res-item" href="resource.html?type=exam&id=${id}"><div class="res-icon amber"><i class="ti ti-file-description"></i></div><div><div class="res-name">期末考題（示範）</div><div class="res-meta">示範資料</div></div></a></div></div>
-    <div class="section"><div class="sec-title"><i class="ti ti-book"></i>課本轉讓</div><div class="res-grid">
-      <a class="res-item" href="resource.html?type=book&id=${id}"><div class="res-icon teal"><i class="ti ti-book"></i></div><div><div class="res-name">課本轉讓（示範）</div><div class="res-meta">示範資料</div></div></a></div></div>`;
+async function renderResourcePanel() {
+  const el = document.getElementById('panelResource');
+  el.innerHTML = '<div class="empty-box"><i class="ti ti-loader-2"></i>載入中…</div>';
+  let rows = [];
+  try { rows = await dbListResources(course.id); }
+  catch (e) { el.innerHTML = `<div class="empty-box"><i class="ti ti-alert-circle"></i>無法載入：${esc(e.message || '')}</div>`; return; }
+  const groups = [['notes', '共筆整理', 'ti-notes', 'blue'], ['exam', '歷年考古題', 'ti-file-description', 'amber'], ['book', '課本轉讓', 'ti-book', 'teal']];
+  el.innerHTML = groups.map(([t, label, icon, color]) => {
+    const items = rows.filter(r => r.type === t);
+    return `<div class="section"><div class="sec-title"><i class="ti ${icon}"></i>${label}（${items.length}）</div>
+      ${items.length ? items.map(r => resourceRow(r, icon, color)).join('') : '<div class="empty-box" style="padding:1rem">還沒有人分享</div>'}</div>`;
+  }).join('') + `<div style="text-align:center;font-size:13px;color:var(--muted);margin:.25rem 0 1rem">想分享資源？<a href="profile.html" style="color:var(--ntue);font-weight:500">前往個人頁面 →</a></div>`;
+}
+
+function resourceRow(r, icon, color) {
+  const url = RP.safeUrl(r.url);
+  const title = url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="color:var(--ntue);text-decoration:none;font-weight:500">${esc(r.title)} <i class="ti ti-external-link" style="font-size:13px"></i></a>` : `<span style="font-weight:500">${esc(r.title)}</span>`;
+  const date = new Date(r.created_at).toLocaleDateString('zh-TW');
+  return `<div class="res-row"><div class="res-icon ${color}"><i class="ti ${icon}"></i></div>
+    <div style="flex:1;min-width:0"><div style="font-size:14px">${title}</div>
+      <div class="res-meta">${esc(r.uploader_name)} · ${date}${r.price ? ' · 價格：' + esc(r.price) : ''}</div>
+      ${r.description ? `<div style="font-size:13px;line-height:1.7;margin-top:.3rem">${esc(r.description)}</div>` : ''}
+      ${r.contact ? `<div style="font-size:12px;margin-top:.3rem;color:#085041">聯絡：${esc(r.contact)}</div>` : ''}</div></div>`;
 }
 
 function renderCareerPanel() {
