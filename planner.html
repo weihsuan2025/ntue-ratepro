@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>預選課表 | NTUE RatePro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="stylesheet" href="shared.css?v=15">
+<style>
+.wrap{max-width:960px;margin:0 auto;padding:1.5rem 2rem 3rem}
+.section{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:16px}
+.sec-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:.4rem}
+.sec-sub{font-size:13px;color:var(--muted);margin-bottom:1rem;line-height:1.7}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.head h1{font-size:1.3rem}
+.in{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;font-family:inherit;background:#fff}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:.9rem}
+.stat{background:#f8f9fe;border-radius:10px;padding:.6rem 1rem;font-size:13px;color:var(--muted)}
+.stat b{display:block;font-size:1.25rem;color:var(--ntue)}
+.stat.bad b{color:#D85A30}
+.tt-wrap{overflow-x:auto}
+table.tt{border-collapse:collapse;width:100%;min-width:600px;table-layout:fixed}
+.tt th,.tt td{border:1px solid var(--border);font-size:12px;text-align:center;padding:0;height:34px;vertical-align:middle}
+.tt thead th{background:#f3f5ff;color:var(--ntue);height:34px;font-weight:700}
+.tt tbody th{background:#fafbff;color:var(--muted);width:56px;font-weight:500}
+.tt td.conflict{background:#FDEEE9 !important;outline:2px solid #D85A30;outline-offset:-2px}
+.chip-c{display:block;padding:3px 4px;font-size:12px;line-height:1.3;text-decoration:none;color:#1a1a2e;font-weight:500;overflow:hidden}
+.fill{display:block;height:100%;min-height:32px}
+.row{display:flex;align-items:center;gap:10px;padding:.7rem 0;border-bottom:1px solid var(--border);font-size:14px}
+.row:last-child{border-bottom:none}
+.row .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.btn{border:none;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:500}
+.btn.add{background:var(--ntue);color:#fff}.btn.del{background:#FAECE7;color:#C23B17}
+.warn{background:#FDEEE9;border:1px solid #D85A30;border-radius:9px;padding:.7rem 1rem;font-size:13px;color:#7A2E14;margin-bottom:8px;line-height:1.7}
+.ok{background:#E1F8F0;border:1px solid #1D9E75;border-radius:9px;padding:.7rem 1rem;font-size:13px;color:#085041}
+.note{font-size:12px;color:var(--muted);margin-top:.6rem;line-height:1.7}
+.gate{text-align:center;padding:5rem 2rem;color:var(--muted)}
+.empty{text-align:center;padding:1.2rem;color:var(--muted);font-size:13px}
+@media(max-width:640px){.wrap{padding:1rem 1rem 3rem}.in{width:100%}}
+</style>
+</head>
+<body>
+<nav class="nav"><div class="nav-inner">
+  <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
+  <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a><a href="planner.html" style="color:var(--ntue)">預選課表</a></div>
+  <div id="navRight"></div>
+</div></nav>
+
+<div id="gate" class="gate">載入中…</div>
+<div id="app" class="wrap" style="display:none">
+  <div class="section">
+    <div class="head"><h1><i class="ti ti-calendar-event"></i> 預選課表</h1>
+      <select id="termSel" class="in" onchange="onTerm()"></select></div>
+    <div class="stats" id="stats"></div>
+  </div>
+  <div class="section">
+    <div class="tt-wrap" id="grid"></div>
+    <div class="note">節次依學校課表為準；課程時間由管理員與同學維護，若與選課系統不同，請以選課系統為準。紅框代表衝堂。</div>
+  </div>
+  <div class="section" id="conflicts"></div>
+  <div class="section">
+    <div class="sec-title"><i class="ti ti-list-check"></i>已選課程</div>
+    <div id="planList"></div>
+  </div>
+  <div class="section">
+    <div class="sec-title"><i class="ti ti-heart" style="color:#E03131"></i>從收藏加入</div>
+    <div id="savedList"></div>
+  </div>
+  <div class="section">
+    <div class="sec-title"><i class="ti ti-search"></i>搜尋課程加入</div>
+    <input id="q" class="in" style="width:100%" placeholder="輸入課程名稱或教師姓名" oninput="renderSearch()">
+    <div id="searchList" style="margin-top:.5rem"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
+<script>
+const esc = RP.esc, $ = id => document.getElementById(id);
+const COLORS = ['#DCE4FF', '#FFE9A8', '#CDEFE3', '#FBD9CF', '#EAD6C6', '#E2DDFB', '#CFE6F7', '#F6DDB8'];
+let courses = [], planIds = new Set(), savedIds = new Set(), term = '';
+
+async function init() {
+  await authReady;
+  const u = getUser();
+  if (!u) { $('app').style.display = 'none'; $('gate').style.display = 'block'; $('gate').innerHTML = '請先登入，才能使用預選課表。<br><br><button class="btn add" onclick="openModal(\'login\')">登入 / 註冊</button>'; return; }
+  $('gate').style.display = 'none'; $('app').style.display = 'block';
+  await reload();
+}
+
+async function reload() {
+  const u = getUser();
+  try {
+    courses = (await dbFetchCourses()).filter(c => c.status === 'approved');
+    planIds = new Set(await dbPlannerIds(u.id));
+    savedIds = new Set(await dbSavedIds(u.id));
+  } catch (e) { $('stats').innerHTML = `<div class="empty">載入失敗：${esc(e.message || '')}</div>`; return; }
+  buildTerms(); render();
+}
+
+function buildTerms() {
+  const set = new Set(courses.map(c => c.term).filter(Boolean)); set.add('115-2');
+  const terms = [...set].sort().reverse();
+  term = terms.includes(term) ? term : (terms.includes('115-2') ? '115-2' : terms[0]);
+  $('termSel').innerHTML = terms.map(t => `<option value="${t}">${RP.termLabel(t)}</option>`).join('');
+  $('termSel').value = term;
+}
+function onTerm() { term = $('termSel').value; render(); }
+
+const inTerm = c => !c.term || c.term === term;
+const planned = () => courses.filter(c => planIds.has(c.id) && inTerm(c));
+
+function overlaps(a, b) {
+  const out = [];
+  (a.schedule || []).forEach(x => (b.schedule || []).forEach(y => {
+    if (x.day === y.day && x.start <= y.end && y.start <= x.end) {
+      const s = Math.max(x.start, y.start), e = Math.min(x.end, y.end);
+      out.push(`${RP.days[x.day]} 第 ${s === e ? s : s + '–' + e} 節`);
+    }
+  }));
+  return out;
+}
+
+function render() { renderStats(); renderGrid(); renderConflicts(); renderPlan(); renderSaved(); renderSearch(); }
+
+function renderStats() {
+  const list = planned(), credits = list.reduce((s, c) => s + (c.credit || 0), 0), missing = list.filter(c => !c.credit).length;
+  const pairs = conflictPairs(list).length;
+  $('stats').innerHTML = `<div class="stat"><b>${list.length}</b>已選課程</div>
+    <div class="stat"><b>${credits}</b>總學分${missing ? `（${missing} 門未填學分）` : ''}</div>
+    <div class="stat ${pairs ? 'bad' : ''}"><b>${pairs}</b>衝堂組數</div>`;
+}
+
+function conflictPairs(list) {
+  const out = [];
+  for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+    const o = overlaps(list[i], list[j]);
+    if (o.length) out.push({ a: list[i], b: list[j], when: o });
+  }
+  return out;
+}
+
+function renderGrid() {
+  const list = planned();
+  const occ = {};
+  list.forEach((c, idx) => (c.schedule || []).forEach(s => {
+    for (let p = s.start; p <= s.end; p++) { (occ[s.day + '-' + p] = occ[s.day + '-' + p] || []).push({ c, idx, first: p === s.start }); }
+  }));
+  let h = '<table class="tt"><thead><tr><th></th>' + [1, 2, 3, 4, 5, 6].map(d => `<th>${RP.days[d]}</th>`).join('') + '</tr></thead><tbody>';
+  for (let p = 1; p <= 12; p++) {
+    h += `<tr><th>第 ${p} 節</th>`;
+    for (let d = 1; d <= 6; d++) {
+      const items = occ[d + '-' + p] || [];
+      const bg = items.length === 1 ? `style="background:${COLORS[items[0].idx % COLORS.length]}"` : '';
+      h += `<td class="${items.length > 1 ? 'conflict' : ''}" ${bg}>` + items.map(it => (it.first || items.length > 1) ? `<a class="chip-c" href="course.html?id=${it.c.id}" title="${esc(it.c.name)}">${esc(it.c.name)}</a>` : '<span class="fill"></span>').join('') + '</td>';
+    }
+    h += '</tr>';
+  }
+  $('grid').innerHTML = h + '</tbody></table>';
+}
+
+function renderConflicts() {
+  const list = planned(), pairs = conflictPairs(list);
+  const unscheduled = list.filter(c => !(c.schedule || []).length);
+  let h = '<div class="sec-title"><i class="ti ti-alert-triangle"></i>衝堂與提醒</div>';
+  h += pairs.length ? pairs.map(p => `<div class="warn">⚠️ <b>${esc(p.a.name)}</b> 與 <b>${esc(p.b.name)}</b> 衝堂：${p.when.map(esc).join('、')}</div>`).join('') : '<div class="ok">目前沒有衝堂 👍</div>';
+  if (unscheduled.length) h += `<div class="note">以下課程尚未填上課時間，無法排進課表：${unscheduled.map(c => esc(c.name)).join('、')}</div>`;
+  $('conflicts').innerHTML = h;
+}
+
+function timeText(c) { return `${RP.fmtSchedule(c.schedule)}${c.term ? '・' + c.term : ''}${c.credit ? '・' + c.credit + ' 學分' : ''}`; }
+
+function renderPlan() {
+  const list = planned();
+  $('planList').innerHTML = list.length ? list.map(c => `<div class="row"><div style="flex:1;min-width:0"><a href="course.html?id=${c.id}" style="color:var(--text);text-decoration:none;font-weight:500">${esc(c.name)}</a>
+    <div class="meta">${esc(c.teacher)}・${esc(timeText(c))}${c.demo ? '・模擬資料' : ''}</div></div>
+    <button class="btn del" onclick="removeCourse(${c.id})">移除</button></div>`).join('') : '<div class="empty">還沒有選課，從下方加入吧</div>';
+}
+
+function renderSaved() {
+  const list = courses.filter(c => savedIds.has(c.id) && !planIds.has(c.id));
+  $('savedList').innerHTML = list.length ? list.map(c => `<div class="row"><div style="flex:1;min-width:0"><b style="font-weight:500">${esc(c.name)}</b><div class="meta">${esc(c.teacher)}・${esc(timeText(c))}</div></div>
+    <button class="btn add" onclick="addCourse(${c.id})">加入</button></div>`).join('') : '<div class="empty">沒有尚未加入的收藏。到「搜尋課程」點愛心收藏吧</div>';
+}
+
+function renderSearch() {
+  const q = RP.norm($('q').value);
+  if (!q) { $('searchList').innerHTML = ''; return; }
+  const list = courses.filter(c => !planIds.has(c.id) && (RP.norm(c.name).includes(q) || RP.normTeacher(c.teacher).includes(RP.normTeacher($('q').value)))).slice(0, 8);
+  $('searchList').innerHTML = list.length ? list.map(c => `<div class="row"><div style="flex:1;min-width:0"><b style="font-weight:500">${esc(c.name)}</b><div class="meta">${esc(c.teacher)}・${esc(timeText(c))}</div></div>
+    <button class="btn add" onclick="addCourse(${c.id})">加入</button></div>`).join('') : '<div class="empty">沒有符合的課程</div>';
+}
+
+async function addCourse(id) {
+  const u = getUser(), c = courses.find(x => x.id === id);
+  if (!c) return;
+  const clash = planned().filter(p => overlaps(p, c).length).map(p => p.name);
+  const { error } = await dbPlannerAdd(u.id, id);
+  if (error) { showToast(error.code === '23505' ? '已經在課表裡了' : '加入失敗：' + error.message); return; }
+  planIds.add(id);
+  if (c.term && c.term !== term) { term = c.term; buildTerms(); }
+  render();
+  showToast(clash.length ? `已加入，但與「${clash.join('、')}」衝堂` : '已加入預選課表');
+}
+
+async function removeCourse(id) {
+  const { error } = await dbPlannerRemove(getUser().id, id);
+  if (error) return showToast('移除失敗：' + error.message);
+  planIds.delete(id); render();
+}
+
+window.onAuthChange = init;
+init();
+</script>
+</body>
+</html>

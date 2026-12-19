@@ -34,6 +34,8 @@ function dbMergeCourse(co, st) {
     id: co.id, name: co.name, teacher: co.teacher, dept: co.dept, credit: co.credit,
     demo: !!co.is_demo,
     status: co.status || 'approved',
+    term: co.term || null,
+    schedule: Array.isArray(co.schedule) ? co.schedule : [],
     reviews: n,
     rating: n ? num(st.rating) : null,
     challenge: n ? num(st.challenge) : null,
@@ -85,15 +87,15 @@ async function dbFetchReviews(courseId) {
 
 async function dbMyReviews(userId) {
   const { data, error } = await sb.from('reviews')
-    .select('id, stars, body, created_at, school_year, semester, course_id, courses(id, name, teacher)')
+    .select('id, stars, body, created_at, school_year, semester, course_id, rating, challenge, content, attend, harvest, hours, diff, display_name, courses(id, name, teacher)')
     .eq('user_id', userId).order('created_at', { ascending: false });
   if (error) throw error;
   return data || [];
 }
 
 // 由資料庫統一做「正規化比對」：全半形、空白、「老師／教授」稱謂都視為相同；新課程會進入待審核
-async function dbFindOrCreateCourse({ name, teacher, dept }) {
-  const { data, error } = await sb.rpc('find_or_create_course', { p_name: name, p_teacher: teacher, p_dept: dept });
+async function dbFindOrCreateCourse({ name, teacher, dept, term, schedule, credit }) {
+  const { data, error } = await sb.rpc('find_or_create_course', { p_name: name, p_teacher: teacher, p_dept: dept, p_term: term || null, p_schedule: schedule || [], p_credit: credit || null });
   if (error) throw error;
   const r = Array.isArray(data) ? data[0] : data;
   return { id: r.out_course_id, status: r.out_status, created: r.out_created };
@@ -189,11 +191,11 @@ async function dbAdminPending() {
   return (data || []).map(c => ({ ...c, creator: people[c.created_by] || null }));
 }
 async function dbAdminAllCourses() {
-  const { data, error } = await sb.from('courses').select('id, name, teacher, dept, status').order('name');
+  const { data, error } = await sb.from('courses').select('id, name, teacher, dept, status, term, schedule, credit').order('name');
   if (error) throw error;
   return data || [];
 }
-const dbAdminUpdate = (id, name, teacher, dept) => sb.rpc('admin_update_course', { p_id: id, p_name: name, p_teacher: teacher, p_dept: dept });
+const dbAdminUpdate = (id, name, teacher, dept, term, schedule, credit) => sb.rpc('admin_update_course', { p_id: id, p_name: name, p_teacher: teacher, p_dept: dept, p_term: term || null, p_schedule: schedule || [], p_credit: credit || null });
 const dbAdminReview = (id, action) => sb.rpc('admin_review_course', { p_id: id, p_action: action });
 const dbAdminMerge = (from, to) => sb.rpc('admin_merge_course', { p_from: from, p_to: to });
 
@@ -213,3 +215,30 @@ async function dbMyResources(userId) {
 }
 const dbAddResource = row => sb.from('resources').insert(row);
 const dbDeleteResource = id => sb.from('resources').delete().eq('id', id);
+
+// ── 開課時間／學期 ──
+RP.days = ['', '週一', '週二', '週三', '週四', '週五', '週六'];
+RP.fmtSchedule = s => (s && s.length) ? s.map(x => `${RP.days[x.day]} ${x.start === x.end ? '第' + x.start : '第' + x.start + '–' + x.end} 節`).join('、') : '上課時間未定';
+RP.termLabel = t => (t ? t.replace(/^(\d+)-(\d)$/, '$1 學年度第 $2 學期') : '學期未定');
+RP.conflict = (a, b) => (a || []).some(x => (b || []).some(y => x.day === y.day && x.start <= y.end && y.start <= x.end));
+RP.scheduleFromInputs = (day, start, end) => (day ? [{ day: +day, start: +start, end: Math.max(+start, +end) }] : []);
+RP.termOptionsHtml = (blank = '學期未定') => `<option value="">${blank}</option>` + ['115-2', '115-1', '114-2', '114-1'].map(t => `<option value="${t}">${RP.termLabel(t)}</option>`).join('');
+RP.dayOptionsHtml = () => '<option value="">時間未定</option>' + [1, 2, 3, 4, 5, 6].map(d => `<option value="${d}">${RP.days[d]}</option>`).join('');
+RP.periodOptionsHtml = () => Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">第 ${i + 1} 節</option>`).join('');
+
+// ── 收藏（愛心）與預選課表 ──
+async function dbSavedIds(userId) {
+  const { data } = await sb.from('saved_courses').select('course_id').eq('user_id', userId);
+  return (data || []).map(r => r.course_id);
+}
+async function dbPlannerIds(userId) {
+  const { data, error } = await sb.from('planner_courses').select('course_id').eq('user_id', userId);
+  if (error) throw error;
+  return (data || []).map(r => r.course_id);
+}
+const dbPlannerAdd = (userId, courseId) => sb.from('planner_courses').insert({ user_id: userId, course_id: courseId });
+const dbPlannerRemove = (userId, courseId) => sb.from('planner_courses').delete().eq('user_id', userId).eq('course_id', courseId);
+
+// ── 評價：修改／刪除 ──
+const dbUpdateReview = (id, patch) => sb.from('reviews').update(patch).eq('id', id);
+const dbDeleteReview = id => sb.from('reviews').delete().eq('id', id);

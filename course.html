@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=14">
+<link rel="stylesheet" href="shared.css?v=15">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 .hero-band{background:var(--ntue);padding:1.5rem 2rem 2rem}
@@ -95,7 +95,7 @@
 <nav class="nav">
   <div class="nav-inner">
     <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
-    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a></div>
+    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a><a href="planner.html">預選課表</a></div>
     <div id="navRight"></div>
   </div>
 </nav>
@@ -116,15 +116,16 @@
   <div id="panelCareer" style="display:none"></div>
   <div class="cta-row" id="ctaRow" style="display:none">
     <a id="writeBtn" href="review.html" class="btn-write"><i class="ti ti-pencil"></i> 撰寫我的評價</a>
-    <button class="btn-save" id="saveBtn" onclick="toggleSave()"><i class="ti ti-bookmark"></i> 收藏</button>
+    <button class="btn-save" id="saveBtn" onclick="toggleSave()"><i class="ti ti-heart"></i> 收藏</button>
+    <button class="btn-save" id="planBtn" onclick="togglePlan()"><i class="ti ti-calendar-plus"></i> 加入課表</button>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="modal.js?v=14"></script>
-<script src="auth.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
 <script>
 let course = null, radarChart = null, currentTab = 'review', saved = false;
 const esc = RP.esc;
@@ -142,6 +143,7 @@ async function init() {
   renderHeader();
   renderTab('review');
   refreshSaved();
+  refreshPlan();
 }
 
 function fail(html) {
@@ -159,6 +161,7 @@ function renderHeader() {
         <span><i class="ti ti-user"></i>${esc(c.teacher)}</span>
         <span><i class="ti ti-building"></i>${esc(RP.dept[c.dept] || c.dept)}</span>
         ${c.diff ? `<span><i class="ti ti-coffee"></i>${RP.diff[c.diff]}・${RP.diffDesc[c.diff]}</span>` : ''}
+        <span><i class="ti ti-clock"></i>${esc(RP.fmtSchedule(c.schedule))}${c.term ? '（' + esc(RP.termLabel(c.term)) + '）' : ''}</span>
         ${c.demo ? '<span style="background:rgba(255,255,255,.2);padding:2px 10px;border-radius:20px">模擬資料</span>' : ''}
         ${c.credit ? `<span><i class="ti ti-books"></i>${c.credit} 學分</span>` : ''}
       </div></div></div>`;
@@ -384,7 +387,8 @@ function renderCareerPanel() {
     </div>`).join('');
 }
 
-/* ── 收藏 ── */
+/* ── 愛心收藏 ── */
+let inPlan = false;
 async function refreshSaved() {
   const u = getUser();
   saved = u ? await dbIsSaved(course.id, u.id) : false;
@@ -393,7 +397,7 @@ async function refreshSaved() {
 function paintSave() {
   const b = document.getElementById('saveBtn');
   b.classList.toggle('saved', saved);
-  b.innerHTML = saved ? '<i class="ti ti-bookmark-filled"></i> 已收藏' : '<i class="ti ti-bookmark"></i> 收藏';
+  b.innerHTML = saved ? '<i class="ti ti-heart-filled" style="color:#E03131"></i> 已收藏' : '<i class="ti ti-heart"></i> 收藏';
 }
 async function toggleSave() {
   const u = getUser();
@@ -402,9 +406,30 @@ async function toggleSave() {
   const { error } = await dbSetSaved(course.id, u.id, next);
   if (error) { showToast('操作失敗：' + error.message); return; }
   saved = next; paintSave();
+  showToast(next ? '已加入收藏' : '已取消收藏');
 }
 
-window.onAuthChange = () => { if (course) { renderTab(currentTab); refreshSaved(); } };
+/* ── 預選課表 ── */
+async function refreshPlan() {
+  const u = getUser();
+  try { inPlan = u ? (await dbPlannerIds(u.id)).includes(course.id) : false; } catch (e) { inPlan = false; }
+  paintPlan();
+}
+function paintPlan() {
+  const b = document.getElementById('planBtn');
+  b.classList.toggle('saved', inPlan);
+  b.innerHTML = inPlan ? '<i class="ti ti-calendar-check"></i> 已在課表（點擊移除）' : '<i class="ti ti-calendar-plus"></i> 加入課表';
+}
+async function togglePlan() {
+  const u = getUser();
+  if (!u) { openModal('login'); return; }
+  const { error } = inPlan ? await dbPlannerRemove(u.id, course.id) : await dbPlannerAdd(u.id, course.id);
+  if (error) { showToast('操作失敗：' + error.message); return; }
+  inPlan = !inPlan; paintPlan();
+  showToast(inPlan ? '已加入預選課表' : '已從課表移除');
+}
+
+window.onAuthChange = () => { if (course) { renderTab(currentTab); refreshSaved(); refreshPlan(); } };
 init();
 </script>
 </body>

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=14">
+<link rel="stylesheet" href="shared.css?v=15">
 <style>
 /* ── HERO ── */
 .hero{background:var(--ntue);padding:4rem 2rem 5rem;position:relative;overflow:hidden}
@@ -104,7 +104,7 @@ footer span{color:#FFD43B}
     <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
     <div class="nav-links">
       <a href="search.html">搜尋課程</a>
-      <a href="review.html">撰寫評價</a>
+      <a href="review.html">撰寫評價</a><a href="planner.html">預選課表</a>
       <a href="#features">功能介紹</a>
     </div>
     <div id="navRight"></div>
@@ -114,7 +114,7 @@ footer span{color:#FFD43B}
 <!-- HERO -->
 <div class="hero">
   <div class="hero-inner">
-    <div class="badge">國立台北教育大學 · NTUE RATEPRO</div>
+    <div class="badge">國立臺北教育大學 · NTUE RATEPRO</div>
     <h1>找到適合你的課，<br><span>真實評價</span>不靠運氣</h1>
     <p>由國北教大學生共同建立的課程評價平台，結構化評分、信度保障、一站式資源整合，選課不再盲目。</p>
     <div class="hero-btns">
@@ -216,15 +216,15 @@ footer span{color:#FFD43B}
 </div>
 
 <footer>
-  <p>© 2026 <span>NTUE RatePro</span> · 國立台北教育大學課程評價系統</p>
+  <p>© 2026 <span>NTUE RatePro</span> · 國立臺北教育大學課程評價系統</p>
   <p style="margin-top:6px">標示「模擬」的課程與評價皆為功能展示用的虛構資料，非正式課程內容及評價。</p>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="modal.js?v=14"></script>
-<script src="auth.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
 <script>
 dbFetchSiteStats().then(s => {
   document.getElementById('statReviews').textContent = s.reviews;

@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=14">
+<link rel="stylesheet" href="shared.css?v=15">
 <style>
 .hero-band{background:var(--ntue);padding:2rem 2rem 3.5rem}
 .hero-inner{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:1.25rem}
@@ -63,6 +63,14 @@
 .unsave-btn:hover{color:#E24B4A}
 @media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.body{padding:0 1rem 3rem}.hero-band{padding:1.5rem 1rem 3rem}.section{padding:1.15rem}.avatar-big{width:52px;height:52px;font-size:22px}}
+.mini-btn{border:1px solid var(--border);background:#fff;color:var(--ntue);border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:inherit;margin-left:4px}
+.mini-btn.danger{color:#C23B17}
+.mini-btn:hover{background:#f4f6ff}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:none;align-items:center;justify-content:center}
+.ov.open{display:flex}
+.ov-box{background:#fff;border-radius:14px;padding:1.5rem;max-width:520px;width:calc(100% - 2rem);max-height:90vh;overflow:auto}
+.name-warn{background:#FFF8E1;border:1px solid #FFD43B;border-radius:9px;padding:.7rem 1rem;font-size:13px;color:#7A5300;margin-bottom:1rem;display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 </head>
 <body>
@@ -70,7 +78,7 @@
 <nav class="nav">
   <div class="nav-inner">
     <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
-    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a></div>
+    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html">撰寫評價</a><a href="planner.html">預選課表</a></div>
     <div id="navRight"></div>
   </div>
 </nav>
@@ -106,21 +114,25 @@
       <div style="margin-top:.85rem" id="levelPerks"></div>
     </div>
 
+    <div class="name-warn" id="nameWarn"></div>
     <div class="tab-row" id="profileTabs"></div>
     <div id="tabContent"></div>
   </div>
 </div>
 
+<div class="ov" id="editOv" onclick="if(event.target===this)closeEdit()"><div class="ov-box" id="editBox"></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="modal.js?v=14"></script>
-<script src="auth.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
 <script>
 const esc = RP.esc;
 const ROLE_LABEL = { student: '在學生', alumni: '校友', teacher: '教師', admin: '管理員' };
 const CAREER_KEYWORDS = ['課傳所', '教學設計', '教育學', '課程設計', '數位科技', '語文創作', '藝術設計', '數學教育', '自然科學', '社會發展', '體育', '音樂', '師培', '研究助理', '課輔', '程式設計', '資料分析', '品牌行銷', '人資', '公部門', '非營利組織', '新創'];
 let currentTab = 'reviews';
+let myReviews = [];
 
 async function renderProfile() {
   await authReady;
@@ -135,6 +147,12 @@ async function renderProfile() {
   document.getElementById('profileEmail').textContent = user.email;
   document.getElementById('roleBadge').textContent = (ROLE_LABEL[user.role] || '在學生') + (user.dept ? ' · ' + (RP.dept[user.dept] || user.dept) : '') + (user.entryYear ? ' · ' + user.entryYear + ' 年入學' : (user.grade ? ' · ' + user.grade : ''));
 
+  // 暱稱看起來像學號或信箱帳號時提醒修改
+  const bad = /^[a-z]?\d{6,}$/i.test(user.name) || user.name.toLowerCase() === user.email.split('@')[0].toLowerCase();
+  const nw = document.getElementById('nameWarn');
+  nw.style.display = bad ? 'block' : 'none';
+  nw.innerHTML = bad ? '⚠️ 你的暱稱目前看起來像學號，其他同學可能會看到。建議到「帳號設定」改成暱稱。' : '';
+
   const info = levelInfo(user.points);
   document.getElementById('statLevel').textContent = 'Lv.' + info.lv;
   document.getElementById('statPoints').textContent = user.points;
@@ -146,51 +164,113 @@ async function renderProfile() {
   const perks = [['查看課程雷達圖', true], ['查看評論全文', user.unlocked], ['解鎖學習資源與職涯機會', user.unlocked], ['精選評論徽章', info.lv >= 3]];
   document.getElementById('levelPerks').innerHTML = perks.map(([p, on]) => `<span class="perk ${on ? 'unlocked' : ''}"><i class="ti ti-${on ? 'check' : 'lock'}" style="font-size:12px"></i>${p}</span>`).join('');
 
-  dbMySaved(user.id).then(s => { document.getElementById('statSaved').textContent = s.length; }).catch(() => { document.getElementById('statSaved').textContent = '0'; });
+  dbSavedIds(user.id).then(s => { document.getElementById('statSaved').textContent = s.length; }).catch(() => { document.getElementById('statSaved').textContent = '0'; });
 
-  const tabs = [{ id: 'reviews', label: '我的評價', icon: 'ti-message-circle' }, { id: 'saved', label: '收藏課程', icon: 'ti-bookmark' }, { id: 'resources', label: '分享學習資源', icon: 'ti-books' }];
+  const tabs = [
+    { id: 'reviews', label: '我的評價', icon: 'ti-message-circle' },
+    { id: 'saved', label: '收藏課程', icon: 'ti-heart' },
+    { id: 'resources', label: '分享學習資源', icon: 'ti-books' },
+    { id: 'settings', label: '帳號設定', icon: 'ti-settings' }
+  ];
   if (user.role === 'alumni') tabs.push({ id: 'career', label: '職涯資源（示範）', icon: 'ti-briefcase' });
   document.getElementById('profileTabs').innerHTML = tabs.map(t => `<div class="p-tab ${t.id === currentTab ? 'active' : ''}" onclick="switchProfileTab('${t.id}')"><i class="ti ${t.icon}"></i> ${t.label}</div>`).join('');
   renderTabContent();
 }
 
 function switchProfileTab(t) { currentTab = t; renderProfile(); }
+const loadingBox = '<div class="section"><div class="empty-state"><i class="ti ti-loader-2"></i>載入中…</div></div>';
 
 async function renderTabContent() {
   const el = document.getElementById('tabContent'), user = getUser();
-  if (currentTab === 'reviews') {
-    el.innerHTML = '<div class="section"><div class="empty-state"><i class="ti ti-loader-2"></i>載入中…</div></div>';
-    try {
-      const rows = await dbMyReviews(user.id);
-      el.innerHTML = rows.length ? `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-message-circle"></i>我的評價（${rows.length} 筆）</div><a href="review.html" class="sec-link">新增 +</a></div>
-        ${rows.map(r => `<div class="rv-item"><div class="rv-icon"><i class="ti ti-book-2"></i></div>
-          <div style="flex:1;min-width:0"><div class="rv-name"><a href="course.html?id=${r.course_id}">${esc(r.courses ? r.courses.name : '（課程）')}</a> <span style="font-size:12px;color:var(--muted)">· ${esc(r.courses ? r.courses.teacher : '')}</span></div>
-          <div class="rv-preview">${esc(r.body)}</div>
-          <div class="rv-meta">${new Date(r.created_at).toLocaleDateString('zh-TW')}${r.school_year ? ' · ' + esc(r.school_year) + '學年' : ''}</div></div>
-          <div class="rv-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div></div>`).join('')}</div>`
-        : `<div class="section"><div class="empty-state"><i class="ti ti-pencil-off"></i>還沒有評價記錄<br><a href="review.html">去評第一門課 →</a></div></div>`;
-    } catch (e) { el.innerHTML = `<div class="section"><div class="empty-state"><i class="ti ti-alert-circle"></i>無法載入：${esc(e.message || '')}</div></div>`; }
-  } else if (currentTab === 'saved') {
-    el.innerHTML = '<div class="section"><div class="empty-state"><i class="ti ti-loader-2"></i>載入中…</div></div>';
-    try {
-      const rows = await dbMySaved(user.id);
-      el.innerHTML = rows.length ? `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-bookmark"></i>收藏課程（${rows.length}）</div></div>
-        ${rows.map(r => r.courses ? `<div class="rv-item"><div class="rv-icon"><i class="ti ti-bookmark"></i></div><div style="flex:1"><div class="rv-name"><a href="course.html?id=${r.courses.id}">${esc(r.courses.name)}</a></div><div class="rv-meta">${esc(r.courses.teacher)} · ${esc(RP.deptShort[r.courses.dept] || '')}</div></div>
-          <button class="unsave-btn" onclick="unsave(${r.courses.id})">取消收藏</button></div>` : '').join('')}</div>`
-        : `<div class="section"><div class="empty-state"><i class="ti ti-bookmark-off"></i>還沒有收藏課程<br><a href="search.html">去搜尋課程 →</a></div></div>`;
-    } catch (e) { el.innerHTML = `<div class="section"><div class="empty-state">無法載入：${esc(e.message || '')}</div></div>`; }
-  } else if (currentTab === 'resources') {
-    el.innerHTML = '<div class="section"><div class="empty-state"><i class="ti ti-loader-2"></i>載入中…</div></div>';
-    el.innerHTML = await renderShareResources(user);
-  } else if (currentTab === 'career') {
-    el.innerHTML = renderCareerShare(user);
+  if (!user) return;
+  el.innerHTML = loadingBox;
+  try {
+    if (currentTab === 'reviews') el.innerHTML = await renderMyReviews(user);
+    else if (currentTab === 'saved') el.innerHTML = await renderSaved(user);
+    else if (currentTab === 'resources') { el.innerHTML = await renderShareResources(user); }
+    else if (currentTab === 'settings') el.innerHTML = renderSettings(user);
+    else if (currentTab === 'career') el.innerHTML = renderCareerShare(user);
+  } catch (e) {
+    el.innerHTML = `<div class="section"><div class="empty-state"><i class="ti ti-alert-circle"></i>無法載入：${esc(e.message || '')}</div></div>`;
   }
 }
 
+/* ── 我的評價：編輯／刪除 ── */
+async function renderMyReviews(user) {
+  myReviews = await dbMyReviews(user.id);
+  if (!myReviews.length) return `<div class="section"><div class="empty-state"><i class="ti ti-pencil-off"></i>還沒有評價記錄<br><a href="review.html">去評第一門課 →</a></div></div>`;
+  return `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-message-circle"></i>我的評價（${myReviews.length} 筆）</div><a href="review.html" class="sec-link">新增 +</a></div>
+    ${myReviews.map(r => `<div class="rv-item"><div class="rv-icon"><i class="ti ti-book-2"></i></div>
+      <div style="flex:1;min-width:0"><div class="rv-name"><a href="course.html?id=${r.course_id}">${esc(r.courses ? r.courses.name : '（課程）')}</a> <span style="font-size:12px;color:var(--muted)">· ${esc(r.courses ? r.courses.teacher : '')}</span></div>
+      <div class="rv-preview">${esc(r.body)}</div>
+      <div class="rv-meta">${new Date(r.created_at).toLocaleDateString('zh-TW')}${r.school_year ? ' · ' + esc(r.school_year) + '學年' : ''} · 顯示為「${esc(r.display_name || '')}」</div></div>
+      <div style="text-align:right;flex-shrink:0"><div class="rv-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}</div>
+        <div style="margin-top:6px"><button class="mini-btn" onclick="openEdit(${r.id})">編輯</button><button class="mini-btn danger" onclick="removeReview(${r.id})">刪除</button></div></div></div>`).join('')}</div>`;
+}
+
+function openEdit(id) {
+  const r = myReviews.find(x => x.id === id);
+  if (!r) return;
+  const sel = (key, val) => `<select id="${key}" class="form-input">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === val ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  document.getElementById('editBox').innerHTML = `
+    <div style="font-size:16px;font-weight:700;margin-bottom:.25rem">編輯評價</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:1rem">${esc(r.courses ? r.courses.name + ' · ' + r.courses.teacher : '')}</div>
+    <div class="grid2">
+      <div class="form-row"><label>整體推薦度</label>${sel('eStars', r.stars)}</div>
+      <div class="form-row"><label>給分甜度</label>${sel('eRating', r.rating)}</div>
+      <div class="form-row"><label>挑戰程度</label>${sel('eChallenge', r.challenge)}</div>
+      <div class="form-row"><label>內容扎實度</label>${sel('eContent', r.content)}</div>
+      <div class="form-row"><label>點名頻率</label>${sel('eAttend', r.attend)}</div>
+      <div class="form-row"><label>學習收穫</label>${sel('eHarvest', r.harvest)}</div>
+      <div class="form-row"><label>每週投入時數</label><input type="number" id="eHours" class="form-input" min="0" max="20" value="${r.hours}"></div>
+      <div class="form-row"><label>難易度</label><select id="eDiff" class="form-input">${['cocoa', 'latte', 'americano', 'espresso'].map(k => `<option value="${k}" ${r.diff === k ? 'selected' : ''}>${RP.diff[k]}・${RP.diffDesc[k]}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-row"><label>文字評論（至少 30 字）</label><textarea id="eBody" class="form-input" rows="5" maxlength="2000">${esc(r.body)}</textarea></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:1rem;cursor:pointer"><input type="checkbox" id="eAnon" ${r.display_name === '匿名' ? 'checked' : ''}> 匿名發佈（顯示為「匿名」，否則顯示你的暱稱）</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="mini-btn" onclick="closeEdit()" style="padding:8px 16px">取消</button><button class="submit-btn" style="margin:0" onclick="saveEdit(${r.id})">儲存</button></div>`;
+  document.getElementById('editOv').classList.add('open');
+}
+function closeEdit() { document.getElementById('editOv').classList.remove('open'); }
+
+async function saveEdit(id) {
+  const v = k => document.getElementById(k).value;
+  const body = v('eBody').trim();
+  if (body.length < 30) return alert('文字評論至少需要 30 字');
+  const hours = Math.min(20, Math.max(0, parseInt(v('eHours'), 10) || 0));
+  const { error } = await dbUpdateReview(id, {
+    stars: +v('eStars'), rating: +v('eRating'), challenge: +v('eChallenge'), content: +v('eContent'),
+    attend: +v('eAttend'), harvest: +v('eHarvest'), hours, diff: v('eDiff') || null, body,
+    display_name: document.getElementById('eAnon').checked ? '匿名' : getUser().name
+  });
+  if (error) return alert('儲存失敗：' + error.message);
+  closeEdit(); showToast('評價已更新'); renderTabContent();
+}
+
+async function removeReview(id) {
+  if (!confirm('確定刪除這則評價？刪除後會扣回對應的貢獻點數；若這是你唯一的評價，評論與資源將重新鎖定。')) return;
+  const { error } = await dbDeleteReview(id);
+  if (error) return alert('刪除失敗：' + error.message);
+  await refreshProfile();
+  showToast('評價已刪除');
+  renderProfile();
+}
+
+/* ── 收藏課程 ── */
+async function renderSaved(user) {
+  const rows = await dbMySaved(user.id);
+  if (!rows.length) return `<div class="section"><div class="empty-state"><i class="ti ti-heart-off"></i>還沒有收藏課程<br><a href="search.html">去搜尋課程，點愛心收藏 →</a></div></div>`;
+  return `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-heart"></i>收藏課程（${rows.length}）</div><a href="planner.html" class="sec-link">前往預選課表 →</a></div>
+    ${rows.map(r => r.courses ? `<div class="rv-item"><div class="rv-icon" style="color:#E03131">♥</div><div style="flex:1;min-width:0"><div class="rv-name"><a href="course.html?id=${r.courses.id}">${esc(r.courses.name)}</a></div><div class="rv-meta">${esc(r.courses.teacher)} · ${esc(RP.deptShort[r.courses.dept] || '')}</div></div>
+      <div style="flex-shrink:0"><button class="mini-btn" onclick="addPlan(${r.courses.id})">加入課表</button><button class="mini-btn danger" onclick="unsave(${r.courses.id})">取消收藏</button></div></div>` : '').join('')}</div>`;
+}
 async function unsave(courseId) { await dbSetSaved(courseId, getUser().id, false); renderProfile(); }
+async function addPlan(courseId) {
+  const { error } = await dbPlannerAdd(getUser().id, courseId);
+  if (error) return showToast(error.code === '23505' ? '已經在課表裡了' : '加入失敗：' + error.message);
+  showToast('已加入預選課表');
+}
 
-function localList(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } }
-
+/* ── 分享學習資源（存進資料庫）── */
 async function renderShareResources(user) {
   let courses = [], mine = [];
   try { courses = (await dbFetchCourses()).filter(c => c.status === 'approved'); } catch (e) {}
@@ -207,12 +287,12 @@ async function renderShareResources(user) {
     <div class="form-row"><label>資源連結 <span id="resUrlHint" style="font-weight:400;color:var(--muted)">（必填，https:// 開頭）</span></label><input type="url" id="resUrl" class="form-input" maxlength="500" placeholder="https://drive.google.com/..."></div>
     <div class="form-row"><label>說明（選填）</label><textarea id="resDesc" class="form-input" rows="2" maxlength="300" placeholder="內容範圍、學期、注意事項…"></textarea></div>
     <div id="bookFields" style="display:none">
-      <div class="form-row"><label>轉讓價格</label><input type="text" id="resPrice" class="form-input" maxlength="30" placeholder="例如：350 元／可議"></div>
-      <div class="form-row"><label>聯絡方式</label><input type="text" id="resContact" class="form-input" maxlength="60" placeholder="例如：Instagram 帳號或 LINE ID">
+      <div class="form-row"><label>轉讓價格（選填）</label><input type="text" id="resPrice" class="form-input" maxlength="30" placeholder="例如：350 元／可議，不填代表面議"></div>
+      <div class="form-row"><label>聯絡方式（選填）</label><input type="text" id="resContact" class="form-input" maxlength="60" placeholder="例如：Instagram 帳號或 LINE ID">
         <div style="font-size:11px;color:var(--muted);margin-top:.3rem">只有已解鎖的同學看得到，請勿填寫電話或住址。</div></div>
     </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:.5rem 0 1rem;cursor:pointer"><input type="checkbox" id="resAnon" checked> 匿名分享（顯示為「${esc(RP.deptShort[user.dept] || '本校')}同學」）</label>
-    <button class="submit-btn" onclick="submitResource()"><i class="ti ti-upload"></i> 發布資源</button>
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin:.5rem 0 1rem;cursor:pointer"><input type="checkbox" id="resAnon" checked> 匿名分享（顯示為「匿名」，取消勾選則顯示你的暱稱）</label>
+    <button class="submit-btn" id="resBtn" onclick="submitResource()"><i class="ti ti-upload"></i> 分享資源</button>
     ${mine.length ? `<div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)">
       <div style="font-size:13px;font-weight:700;margin-bottom:.75rem">我分享的資源（${mine.length}）</div>
       ${mine.map(r => `<div style="background:#f8f9fe;border-radius:8px;padding:.75rem 1rem;margin-bottom:8px;font-size:13px;display:flex;gap:10px;align-items:flex-start">
@@ -230,20 +310,21 @@ function onResTypeChange() {
 async function submitResource() {
   const user = getUser(), g = id => document.getElementById(id).value.trim();
   const type = g('resType'), courseId = parseInt(g('resCourse'), 10), title = g('resTitle'), url = g('resUrl');
-  if (!type || !courseId || !title) return alert('請選擇資源類型、課程，並填寫標題');
-  if (type !== 'book' && !url) return alert('請貼上資源連結');
+  if (!type || !courseId || !title) return alert('請選擇資源類型、對應課程，並填寫標題');
+  if (type !== 'book' && !url) return alert('請貼上資源連結（共筆與考古題需要連結）');
   if (url && !RP.safeUrl(url)) return alert('連結必須以 http:// 或 https:// 開頭');
-  const anon = document.getElementById('resAnon').checked;
+  const btn = document.getElementById('resBtn'); btn.disabled = true;
   const { error } = await dbAddResource({
     course_id: courseId, type, title, url: url || null,
     description: g('resDesc') || null,
     price: type === 'book' ? (g('resPrice') || null) : null,
     contact: type === 'book' ? (g('resContact') || null) : null,
     uploader_id: user.id,
-    uploader_name: anon ? (RP.deptShort[user.dept] || '本校') + '同學' : user.name
+    uploader_name: document.getElementById('resAnon').checked ? '匿名' : user.name
   });
-  if (error) return alert('發布失敗：' + error.message);
-  showToast('已發布，同學可以在該課程頁看到');
+  btn.disabled = false;
+  if (error) return alert('分享失敗：' + error.message);
+  showToast('已分享，同學可以在該課程頁看到');
   renderTabContent();
 }
 
@@ -254,6 +335,33 @@ async function removeResource(id) {
   renderTabContent();
 }
 
+/* ── 帳號設定：暱稱與密碼 ── */
+function renderSettings(user) {
+  return `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-user-edit"></i>暱稱</div></div>
+    <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:1rem">其他同學會看到這個暱稱；寫評價時選擇匿名，則顯示「匿名」。先前發布的評價不會自動更新，可在「我的評價」編輯後套用。</p>
+    <div class="form-row"><input type="text" id="setName" class="form-input" maxlength="12" value="${esc(user.name)}"></div>
+    <button class="submit-btn" onclick="saveNickname()">儲存暱稱</button></div>
+    <div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-lock"></i>修改密碼</div></div>
+    <div class="form-row"><label>目前的密碼</label><input type="password" id="pwOld" class="form-input" autocomplete="current-password"></div>
+    <div class="form-row"><label>新密碼（至少 8 個字元）</label><input type="password" id="pwNew" class="form-input" autocomplete="new-password"></div>
+    <div class="form-row"><label>再輸入一次新密碼</label><input type="password" id="pwNew2" class="form-input" autocomplete="new-password"></div>
+    <button class="submit-btn" id="pwBtn" onclick="savePassword()">更新密碼</button></div>`;
+}
+async function saveNickname() {
+  try { await changeNickname(document.getElementById('setName').value); showToast('暱稱已更新'); renderProfile(); }
+  catch (e) { alert(e.message || '更新失敗'); }
+}
+async function savePassword() {
+  const o = document.getElementById('pwOld').value, n = document.getElementById('pwNew').value, n2 = document.getElementById('pwNew2').value;
+  if (n !== n2) return alert('兩次輸入的新密碼不一致');
+  const btn = document.getElementById('pwBtn'); btn.disabled = true;
+  try { await changePassword(o, n); showToast('密碼已更新'); ['pwOld', 'pwNew', 'pwNew2'].forEach(k => { document.getElementById(k).value = ''; }); }
+  catch (e) { alert(e.message || '更新失敗'); }
+  btn.disabled = false;
+}
+
+/* ── 校友職涯資源（示範，僅存本機）── */
+function localList(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } }
 function renderCareerShare(user) {
   const mine = localList('rp_career').filter(r => r.uploaderEmail === user.email);
   return `<div class="section"><div class="sec-header"><div class="sec-title"><i class="ti ti-briefcase"></i>分享職涯資源</div></div>
@@ -268,17 +376,10 @@ function renderCareerShare(user) {
     <button class="submit-btn" onclick="submitCareer()"><i class="ti ti-send"></i> 儲存</button>
     ${mine.length ? `<div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--border)">${mine.map(c => `<div class="career-card"><div style="font-size:11px;font-weight:700;color:var(--ntue)">${esc(c.type)}</div><div style="font-size:14px;font-weight:500">${esc(c.title)}</div><div style="font-size:12px;color:var(--muted)">${esc(c.org)}</div></div>`).join('')}</div>` : ''}</div>`;
 }
-
 function toggleKw(el) {
   if (!el.classList.contains('on') && document.querySelectorAll('#kwGroup .kw-chip.on').length >= 3) { alert('最多只能選 3 個關鍵字'); return; }
   el.classList.toggle('on');
   document.getElementById('kwCount').textContent = `已選 ${document.querySelectorAll('#kwGroup .kw-chip.on').length} / 3 個關鍵字`;
-}
-function submitResource() {
-  const type = document.getElementById('resType').value, courseName = document.getElementById('resCourseName').value.trim(), title = document.getElementById('resTitle').value.trim();
-  if (!type || !courseName || !title) return alert('請填寫必要欄位');
-  const list = localList('rp_resources'); list.push({ type, courseName, title, uploaderEmail: getUser().email });
-  localStorage.setItem('rp_resources', JSON.stringify(list)); renderProfile();
 }
 function submitCareer() {
   const g = id => document.getElementById(id).value.trim();
@@ -287,7 +388,7 @@ function submitCareer() {
   if (!keywords.length) return alert('請至少選擇 1 個關鍵字');
   const list = localList('rp_career');
   list.push({ type: g('careerType'), title: g('careerTitle'), org: g('careerOrg'), hours: g('careerHours'), bg: g('careerBg'), desc: g('careerDesc'), keywords, uploaderEmail: getUser().email });
-  localStorage.setItem('rp_career', JSON.stringify(list)); renderProfile();
+  localStorage.setItem('rp_career', JSON.stringify(list)); renderTabContent();
 }
 
 window.onAuthChange = renderProfile;

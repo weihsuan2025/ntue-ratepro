@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=14">
+<link rel="stylesheet" href="shared.css?v=15">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 .progress-wrap{background:#DEE2F5;height:4px}
@@ -78,7 +78,7 @@ textarea:focus{border-color:var(--ntue)}
 <nav class="nav">
   <div class="nav-inner">
     <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
-    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html" style="color:var(--ntue)">撰寫評價</a></div>
+    <div class="nav-links"><a href="search.html">搜尋課程</a><a href="review.html" style="color:var(--ntue)">撰寫評價</a><a href="planner.html">預選課表</a></div>
     <div id="navRight"></div>
   </div>
 </nav>
@@ -101,7 +101,7 @@ textarea:focus{border-color:var(--ntue)}
   <div class="notice warn" id="loginBanner" style="display:none"><i class="ti ti-lock"></i>
     <p>需要登入才能送出評價。<button onclick="openModal('login')">登入 / 註冊</button></p></div>
   <div class="notice"><i class="ti ti-info-circle"></i>
-    <p>依據信度保障機制，送出評價後即可查看其他同學的完整評論。若選擇匿名，其他人只會看到你的系所，教師無法得知身份。</p></div>
+    <p>依據信度保障機制，送出評價後即可查看其他同學的完整評論。若選擇匿名，其他人只會看到「匿名」，教師無法得知身份。</p></div>
 
   <!-- STEP 0 -->
   <div id="step0">
@@ -117,6 +117,11 @@ textarea:focus{border-color:var(--ntue)}
         <div class="form-field"><label class="form-label">課程名稱（完整名稱）</label><input type="text" id="newName" class="form-input" maxlength="60" oninput="checkDuplicates()"></div>
         <div class="form-field"><label class="form-label">授課教師</label><input type="text" id="newTeacher" class="form-input" maxlength="30" oninput="checkDuplicates()"></div>
         <div class="form-field"><label class="form-label">開課系所</label><select id="inputDept" class="form-input"><option value="">請選擇系所</option><optgroup label="教育學院"><option value="edm">教育經營與管理學系</option><option value="edu">教育學系</option><option value="ceac">課程與教學傳播科技研究所</option><option value="ece">幼兒與家庭教育學系</option><option value="sped">特殊教育學系</option><option value="psy">心理與諮商學系</option><option value="social">社會與區域發展學系</option><option value="law">文教法律研究所</option></optgroup><optgroup label="人文藝術學院"><option value="art">藝術與造形設計學系</option><option value="cci">文化創意產業經營學系</option><option value="lang">語文與創作學系</option><option value="eng">兒童英語教育學系</option><option value="tlc">台灣語言與文化學系</option><option value="music">音樂學系</option></optgroup><optgroup label="理學院"><option value="sci">自然科學教育學系</option><option value="math">數學暨資訊教育學系</option><option value="cs">數位科技設計學系</option><option value="cis">資訊科學系</option><option value="pe">體育學系</option></optgroup></select></div>
+        <div class="form-field"><label class="form-label">開課學期（選填）</label><select id="newTerm" class="form-input"></select></div>
+        <div class="form-field"><label class="form-label">上課時間（選填）</label>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px"><select id="newDay" class="form-input"></select><select id="newStart" class="form-input" onchange="if(+$('newEnd').value<+this.value)$('newEnd').value=this.value"></select><select id="newEnd" class="form-input"></select></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:.3rem">節次依學校課表為準；起訖節選同一節代表只上一節。</div></div>
+        <div class="form-field"><label class="form-label">學分數（選填）</label><input type="number" id="newCredit" class="form-input" min="0" max="10"></div>
         <div id="dupWarn"></div>
       </div>
     </div>
@@ -209,7 +214,7 @@ textarea:focus{border-color:var(--ntue)}
       </div>
       <div class="anon-row" onclick="document.getElementById('anonToggle').classList.toggle('on')">
         <div class="toggle on" id="anonToggle"></div>
-        <div><div class="anon-label">匿名發佈</div><div class="anon-sub">開啟後只顯示「XX系學生」，不顯示你的名稱</div></div>
+        <div><div class="anon-label">匿名發佈</div><div class="anon-sub">開啟後顯示為「匿名」；關閉則顯示你的暱稱</div></div>
       </div>
     </div>
     <div class="btn-row"><button class="btn-back" onclick="goStep(2)">← 上一步</button><button class="btn-next" id="submitBtn" onclick="submitReview()">✓ 送出評價</button></div>
@@ -234,10 +239,10 @@ textarea:focus{border-color:var(--ntue)}
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="modal.js?v=14"></script>
-<script src="auth.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
 <script>
 const scores = [3, 3, 3, 3, 3];
 const colors = ['#F59F00', '#3B5BDB', '#1D9E75', '#D85A30', '#6C5CE7'];
@@ -248,6 +253,10 @@ function updateLoginBanner() { $('loginBanner').style.display = getUser() ? 'non
 
 async function initPage() {
   $('inputDept').innerHTML = RP.deptOptionsHtml();
+  $('newTerm').innerHTML = RP.termOptionsHtml();
+  $('newDay').innerHTML = RP.dayOptionsHtml();
+  $('newStart').innerHTML = RP.periodOptionsHtml();
+  $('newEnd').innerHTML = RP.periodOptionsHtml();
   await authReady;
   updateLoginBanner();
   loadCatalog();
@@ -271,7 +280,7 @@ async function loadCatalog() { try { catalog = await dbFetchCourses(); } catch (
 
 function suggestHtml(c) {
   return `<div class="suggest" onclick="pickCourse(${c.id})"><div><strong>${RP.esc(c.name)}</strong> <span style="color:var(--muted)">· ${RP.esc(c.teacher)}</span></div>
-    <div style="font-size:11px;color:var(--muted)">${RP.esc(RP.deptShort[c.dept] || '')}${c.status === 'pending' ? ' · 審核中' : ''}${c.demo ? ' · 模擬資料' : ''} · ${c.reviews} 筆評價</div></div>`;
+    <div style="font-size:11px;color:var(--muted)">${RP.esc(RP.deptShort[c.dept] || '')}${c.schedule && c.schedule.length ? ' · ' + RP.esc(RP.fmtSchedule(c.schedule)) : ''}${c.status === 'pending' ? ' · 審核中' : ''}${c.demo ? ' · 模擬資料' : ''} · ${c.reviews} 筆評價</div></div>`;
 }
 function onCourseInput() {
   const q = $('inputCourseName').value.trim(), box = $('courseSuggest');
@@ -320,7 +329,7 @@ function goFromStep0() {
     if (!teacher) return alert('請填寫授課教師');
     if (!dept) return alert('請選擇開課系所');
     if (dupCount > 0 && !dupAck) { dupAck = true; return alert('已有相似的課程，請先確認是不是同一門；若都不是，請再按一次「下一步」。'); }
-    newCourse = { name, teacher, dept };
+    newCourse = { name, teacher, dept, term: $('newTerm').value, schedule: RP.scheduleFromInputs($('newDay').value, $('newStart').value, $('newEnd').value), credit: $('newCredit').value ? parseInt($('newCredit').value, 10) : null };
     showChip(name, teacher, RP.dept[dept], '新課程・待審核');
     return goStep(1);
   }
@@ -396,7 +405,7 @@ async function submitReview() {
       cid = res.id; courseStatus = res.status;
     }
     const anon = $('anonToggle').classList.contains('on');
-    const displayName = anon ? (RP.deptShort[user.dept] || '本校') + '學生' : user.name;
+    const displayName = anon ? '匿名' : user.name;
     const pick = sel => [...document.querySelectorAll(sel + '.on')].map(c => c.textContent.trim());
     const diffEl = document.querySelector('[data-g="diff"].on');
     const { error } = await dbInsertReview({

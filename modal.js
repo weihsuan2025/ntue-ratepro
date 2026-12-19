@@ -32,8 +32,9 @@
       <div class="form-group"><label>設定密碼 <span style="color:#E24B4A">*</span></label>
         <input type="password" id="regPassword" placeholder="至少 8 個字元" style="${box}">
       </div>
-      <div class="form-group"><label>顯示名稱</label>
-        <input type="text" id="regName" placeholder="例如：教傳所碩一（選填）" style="${box}">
+      <div class="form-group"><label>暱稱 <span style="color:#E24B4A">*</span></label>
+        <input type="text" id="regName" placeholder="例如：咖啡愛好者（2–12 個字）" maxlength="12" style="${box}">
+        <div class="form-hint">其他同學會看到這個暱稱（選擇匿名時顯示「匿名」）。請勿使用本名或學號。</div>
       </div>
       <div class="form-group"><label>身份 <span style="color:#E24B4A">*</span></label>
         <select id="regRole" onchange="onRoleChange()" style="${box}">

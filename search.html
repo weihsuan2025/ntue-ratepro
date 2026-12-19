@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="shared.css?v=14">
+<link rel="stylesheet" href="shared.css?v=15">
 <style>
 .search-topbar{background:var(--ntue);padding:.85rem 2rem;display:flex;align-items:center;gap:12px}
 .search-wrap{flex:1;display:flex;align-items:center;background:rgba(255,255,255,.15);border-radius:9px;padding:0 14px;height:40px;gap:8px;max-width:500px}
@@ -48,6 +48,9 @@
 .mb-label{font-size:10px;color:#aaa;width:28px;flex-shrink:0}
 .mb-track{flex:1;height:5px;background:#eee;border-radius:99px;overflow:hidden}
 .mb-fill{height:100%;border-radius:99px}
+.heart{background:none;border:none;cursor:pointer;font-size:19px;color:#bbb;padding:0 4px;vertical-align:middle;line-height:1;font-family:inherit}
+.heart.on{color:#E03131}
+.heart:hover{color:#E03131}
 .empty{text-align:center;padding:4rem 1rem;color:var(--muted)}
 .empty i{font-size:40px;display:block;margin-bottom:1rem;color:#ddd}
 .empty a{color:var(--ntue);font-weight:500;text-decoration:none}
@@ -82,7 +85,7 @@
     <a href="index.html" class="nav-logo">NTUE <span>RatePro</span></a>
     <div class="nav-links">
       <a href="search.html" style="color:var(--ntue)">搜尋課程</a>
-      <a href="review.html">撰寫評價</a>
+      <a href="review.html">撰寫評價</a><a href="planner.html">預選課表</a>
       <a href="index.html#features">功能介紹</a>
     </div>
     <div id="navRight"></div>
@@ -179,12 +182,13 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=14"></script>
-<script src="db.js?v=14"></script>
-<script src="modal.js?v=14"></script>
-<script src="auth.js?v=14"></script>
+<script src="config.js?v=15"></script>
+<script src="db.js?v=15"></script>
+<script src="modal.js?v=15"></script>
+<script src="auth.js?v=15"></script>
 <script>
 let ALL = [];
+let savedIds = new Set();
 const state = { search: '', diff: 'all', dept: 'all', minRating: 1, maxHours: 20, exams: [], sort: 'reviews' };
 
 function getFiltered() {
@@ -233,8 +237,9 @@ function renderCard(c) {
   return `<a class="course-card" href="course.html?id=${c.id}">
     <div class="card-top">
       <div style="flex:1;min-width:0">
-        <div class="card-name">${RP.esc(c.name)}</div>
+        <div class="card-name">${RP.esc(c.name)} <button class="heart ${savedIds.has(c.id) ? 'on' : ''}" title="收藏" onclick="toggleHeart(event, ${c.id})">${savedIds.has(c.id) ? '♥' : '♡'}</button></div>
         <div class="card-meta">${RP.esc(c.teacher)} &nbsp;·&nbsp; ${c.reviews} 筆評價 &nbsp;·&nbsp; 週約 ${has && c.hours != null ? Math.round(c.hours) : '—'}hr</div>
+        <div class="card-meta" style="margin-top:2px">🕒 ${RP.esc(RP.fmtSchedule(c.schedule))}${c.term ? '・' + RP.esc(c.term) : ''}</div>
       </div>
       <div class="card-right">
         <div style="text-align:right"><div style="font-size:10px;color:#aaa">給分甜度</div>
@@ -269,8 +274,24 @@ function render() {
   el.innerHTML = list.map(renderCard).join('');
 }
 
+async function loadSaved() {
+  const u = getUser();
+  try { savedIds = u ? new Set(await dbSavedIds(u.id)) : new Set(); } catch (e) { savedIds = new Set(); }
+}
+async function toggleHeart(ev, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  const u = getUser();
+  if (!u) { openModal('login'); return; }
+  const on = !savedIds.has(id);
+  const { error } = await dbSetSaved(id, u.id, on);
+  if (error) { showToast('操作失敗：' + error.message); return; }
+  if (on) savedIds.add(id); else savedIds.delete(id);
+  render();
+}
+
 async function load() {
   await authReady;
+  await loadSaved();
   try {
     ALL = await dbFetchCourses();
   } catch (e) {
@@ -329,7 +350,7 @@ function bind() {
   document.getElementById('sortSelect').addEventListener('change', function () { state.sort = this.value; render(); });
 }
 
-window.onAuthChange = () => render();
+window.onAuthChange = async () => { await loadSaved(); render(); };
 bind();
 load();
 </script>

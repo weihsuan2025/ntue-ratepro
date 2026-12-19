@@ -155,12 +155,14 @@ async function doLogin() {
 async function doRegister() {
   const email = document.getElementById('regEmail').value.trim().toLowerCase();
   const pass = document.getElementById('regPassword').value;
-  const name = document.getElementById('regName').value.trim() || email.split('@')[0];
+  const name = document.getElementById('regName').value.trim();
   const role = document.getElementById('regRole').value;
   const dept = document.getElementById('regDept').value;
   const entryYear = document.getElementById('regEntryYear').value;
 
   if (!email.endsWith('@grad.ntue.edu.tw')) { showModalError('regError', '請使用國北教大校內信箱（@grad.ntue.edu.tw）'); return; }
+  if (name.length < 2 || name.length > 12) { showModalError('regError', '請設定暱稱（2–12 個字）'); return; }
+  if (/^[a-z]?\d{6,}$/i.test(name) || name.toLowerCase() === email.split('@')[0]) { showModalError('regError', '暱稱不可使用學號或信箱帳號'); return; }
   if (pass.length < 8) { showModalError('regError', '密碼至少需要 8 個字元'); return; }
   if (!role) { showModalError('regError', '請選擇身份'); return; }
   if ((role === 'student' || role === 'alumni') && !dept) { showModalError('regError', '請選擇就讀系所'); return; }
@@ -232,4 +234,22 @@ function updateNavUser() {
   } else {
     navRight.innerHTML = `<a href="#" class="nav-cta" onclick="openModal('login');return false;">登入</a>`;
   }
+}
+
+/* ── 帳號設定：修改暱稱／密碼 ── */
+async function changeNickname(name) {
+  name = (name || '').trim();
+  if (name.length < 2 || name.length > 12) throw new Error('暱稱需為 2–12 個字');
+  if (/^[a-z]?\d{6,}$/i.test(name) || name.toLowerCase() === __user.email.split('@')[0].toLowerCase()) throw new Error('暱稱不可使用學號或信箱帳號');
+  const { error } = await sb.from('profiles').update({ display_name: name }).eq('id', __user.id);
+  if (error) throw error;
+  await refreshProfile();
+}
+async function changePassword(current, next) {
+  if (!current) throw new Error('請輸入目前的密碼');
+  if (!next || next.length < 8) throw new Error('新密碼至少需要 8 個字元');
+  const { error: e1 } = await sb.auth.signInWithPassword({ email: __user.email, password: current });
+  if (e1) throw new Error('目前的密碼不正確');
+  const { error } = await sb.auth.updateUser({ password: next });
+  if (error) throw new Error(/different/i.test(error.message) ? '新密碼不可與目前的密碼相同' : error.message);
 }
