@@ -317,8 +317,14 @@ function checkDuplicates() {
 function showChip(name, teacher, dept, tag) {
   $('courseChipArea').innerHTML = `<div class="course-chip"><i class="ti ti-book-2" style="font-size:14px;color:var(--ntue)"></i><strong>${RP.esc(name)}</strong><span>· ${RP.esc(teacher)}${dept ? ' · ' + RP.esc(dept) : ''}${tag ? ' · ' + RP.esc(tag) : ''}</span></div>`;
 }
-function goFromStep0() {
+async function goFromStep0() {
   if (picked) {
+    // 提早提醒：同一門課每人只能評一次，不要等整份填完才被擋（來自同學測試回饋）
+    const u = getUser();
+    if (u) {
+      const { data: mine } = await sb.from('reviews').select('id').eq('course_id', picked.id).eq('user_id', u.id).maybeSingle();
+      if (mine) return alert('你已經評價過這門課了，每門課只能評價一次。\n\n想修改內容，請到「個人頁 → 我的評價」編輯。');
+    }
     newCourse = null;
     showChip(picked.name, picked.teacher, RP.dept[picked.dept], picked.status === 'pending' ? '審核中' : '');
     return goStep(1);
